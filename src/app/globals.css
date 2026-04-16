@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f4f5;
-  --foreground: #09090b;
+  --background: #f6f6f7;
+  --foreground: #111114;
 }
 
 @theme inline {
@@ -22,9 +22,23 @@ html {
 
 body {
   margin: 0;
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+input::placeholder {
+  color: #a1a1aa;
 }
 
 a {
@@ -33,5 +47,5 @@ a {
 }
 
 ::selection {
-  background: rgba(24, 24, 27, 0.12);
+  background: rgba(59, 130, 246, 0.16);
 }

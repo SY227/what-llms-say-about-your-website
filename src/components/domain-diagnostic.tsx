@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -10,24 +10,39 @@ import {
   ChevronRight,
   Clock3,
   Compass,
+  FileStack,
   Globe,
   Layers3,
+  LoaderCircle,
   Radar,
+  RefreshCcw,
+  ScanSearch,
   Search,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 
-import type { SignalScore, VisibilityReport } from "@/lib/types";
+import type { ProgressEvent, SignalScore, VisibilityReport } from "@/lib/types";
 
 const EXAMPLES = ["stripe.com", "notion.so", "linear.app"];
-const LOADING_STEPS = [
-  "Inspecting site",
-  "Mapping key pages",
-  "Interpreting positioning",
-  "Assessing citation readiness",
-  "Prioritizing improvements",
+const DEFAULT_PROGRESS: ProgressEvent[] = [
+  { stage: "validating-domain", message: "Validating the domain and resolving the homepage." },
+  { stage: "fetching-homepage", message: "Fetching the homepage and initial evidence." },
+  { stage: "checking-robots", message: "Checking robots.txt for crawl constraints." },
+  { stage: "checking-sitemap", message: "Checking sitemap coverage for additional pages." },
+  { stage: "discovering-pages", message: "Ranking likely pricing, FAQ, docs, and proof pages." },
+  { stage: "crawling-pages", message: "Crawling high-value pages and extracting evidence." },
+  { stage: "synthesizing-report", message: "Synthesizing the report and prioritizing fixes." },
+  { stage: "saving-snapshot", message: "Saving this run so the next rerun can compare changes." },
 ];
+
+function formatDate(value?: string | null) {
+  if (!value) return null;
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
 
 function scoreTone(score: number) {
   if (score >= 75) {
@@ -57,19 +72,35 @@ function scoreTone(score: number) {
 }
 
 function confidenceTone(confidence: string) {
-  if (confidence === "High") return "text-emerald-700";
-  if (confidence === "Medium") return "text-amber-700";
-  return "text-rose-700";
+  if (confidence === "High") return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+  if (confidence === "Medium") return "bg-amber-50 text-amber-700 ring-amber-200";
+  return "bg-rose-50 text-rose-700 ring-rose-200";
+}
+
+function deltaTone(delta: number) {
+  if (delta > 0) return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+  if (delta < 0) return "bg-rose-50 text-rose-700 ring-rose-200";
+  return "bg-zinc-100 text-zinc-600 ring-zinc-200";
 }
 
 function SectionHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">{eyebrow}</p>
-      <div className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">{title}</h2>
-        <p className="max-w-2xl text-sm leading-6 text-zinc-600 sm:text-base">{description}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">{eyebrow}</p>
+      <div className="space-y-2">
+        <h2 className="text-[1.85rem] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-[2.2rem]">{title}</h2>
+        <p className="max-w-3xl text-sm leading-7 text-zinc-600 sm:text-base">{description}</p>
       </div>
+    </div>
+  );
+}
+
+function Surface({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      className={`rounded-[2rem] border border-zinc-200/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.045)] backdrop-blur ${className}`}
+    >
+      {children}
     </div>
   );
 }
@@ -78,15 +109,13 @@ function SnapshotCard({ signal }: { signal: SignalScore }) {
   const tone = scoreTone(signal.score);
 
   return (
-    <div className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+    <div className="rounded-[1.6rem] border border-zinc-200/80 bg-white p-5 shadow-[0_12px_30px_rgba(15,23,42,0.04)]">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-zinc-600">{signal.label}</p>
           <p className={`mt-2 text-3xl font-semibold tracking-tight ${tone.text}`}>{signal.score}</p>
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${tone.badge}`}>
-          {signal.status}
-        </span>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${tone.badge}`}>{signal.status}</span>
       </div>
       <div className={`mt-4 h-2 overflow-hidden rounded-full ${tone.track}`}>
         <div className={`h-full rounded-full ${tone.fill}`} style={{ width: `${signal.score}%` }} />
@@ -99,40 +128,15 @@ function SnapshotCard({ signal }: { signal: SignalScore }) {
 export function DomainDiagnostic() {
   const [domain, setDomain] = useState("");
   const [loading, setLoading] = useState(false);
-  const [stepIndex, setStepIndex] = useState(0);
+  const [progressEvents, setProgressEvents] = useState<ProgressEvent[]>([]);
   const [report, setReport] = useState<VisibilityReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reportRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!loading) return;
-
-    const interval = window.setInterval(() => {
-      setStepIndex((current) => (current + 1) % LOADING_STEPS.length);
-    }, 1300);
-
-    return () => window.clearInterval(interval);
-  }, [loading]);
-
-  useEffect(() => {
-    if (!report) return;
-
-    const timer = window.setTimeout(() => {
-      reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 120);
-
-    return () => window.clearTimeout(timer);
-  }, [report]);
-
-  const analyzedAt = useMemo(() => {
-    if (!report?.analyzedAt) return null;
-
-    return new Intl.DateTimeFormat("en", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(report.analyzedAt));
-  }, [report?.analyzedAt]);
-
+  const analyzedAt = useMemo(() => formatDate(report?.analyzedAt), [report?.analyzedAt]);
+  const previousRunAt = useMemo(() => formatDate(report?.comparison?.previousRunAt), [report?.comparison?.previousRunAt]);
+  const progressFeed = progressEvents.length ? progressEvents : DEFAULT_PROGRESS;
+  const currentStage = progressFeed[progressFeed.length - 1];
   const recommendationGroups = report
     ? [
         { bucket: "Fix now", items: report.recommendations.fixNow },
@@ -140,6 +144,53 @@ export function DomainDiagnostic() {
         { bucket: "Later", items: report.recommendations.later },
       ]
     : [];
+
+  async function readStreamingResponse(response: Response) {
+    if (!response.body) {
+      throw new Error("Streaming response body was unavailable.");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const payload = JSON.parse(line) as
+          | { type: "progress"; event: ProgressEvent }
+          | { type: "result"; report: VisibilityReport }
+          | { type: "error"; error: string };
+
+        if (payload.type === "progress") {
+          setProgressEvents((current) => {
+            if (current[current.length - 1]?.stage === payload.event.stage) {
+              return [...current.slice(0, -1), payload.event];
+            }
+            return [...current, payload.event];
+          });
+        }
+
+        if (payload.type === "error") {
+          throw new Error(payload.error);
+        }
+
+        if (payload.type === "result") {
+          setReport(payload.report);
+          requestAnimationFrame(() => {
+            reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        }
+      }
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,9 +202,9 @@ export function DomainDiagnostic() {
     }
 
     setLoading(true);
-    setStepIndex(0);
     setError(null);
     setReport(null);
+    setProgressEvents([]);
 
     try {
       const response = await fetch("/api/analyze", {
@@ -164,13 +215,12 @@ export function DomainDiagnostic() {
         body: JSON.stringify({ domain: value }),
       });
 
-      const data = (await response.json()) as { report?: VisibilityReport; error?: string };
-
-      if (!response.ok || !data.report) {
-        throw new Error(data.error || "The analysis did not complete.");
+      if (!response.ok && !response.body) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error || "The analysis did not complete.");
       }
 
-      setReport(data.report);
+      await readStreamingResponse(response);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Something went wrong.");
     } finally {
@@ -179,195 +229,210 @@ export function DomainDiagnostic() {
   }
 
   return (
-    <div className="relative overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.96),_rgba(244,244,245,0.92),_rgba(244,244,245,1))]">
-      <div className="absolute inset-x-0 top-0 -z-10 h-[32rem] bg-[radial-gradient(circle_at_top,_rgba(15,23,42,0.06),_transparent_58%)]" />
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-20 px-6 py-8 sm:px-8 lg:px-10 lg:py-10">
-        <section className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/82 px-6 py-8 shadow-[0_20px_70px_rgba(15,23,42,0.06)] backdrop-blur xl:px-10 xl:py-10">
-          <div className="grid gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:items-end">
-            <div className="max-w-3xl space-y-8">
-              <div className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200">
-                <Compass className="h-3.5 w-3.5" />
-                AI visibility diagnostic
-              </div>
+    <div className="relative min-h-screen overflow-hidden bg-[linear-gradient(180deg,#fcfcfd_0%,#f7f7f8_44%,#f4f4f5_100%)] text-zinc-950">
+      <div className="absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.10),_rgba(255,255,255,0)_56%)]" />
+      <div className="absolute left-1/2 top-0 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,_rgba(255,255,255,0.9),_rgba(255,255,255,0))] blur-3xl" />
 
-              <div className="space-y-5">
-                <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.04em] text-zinc-950 sm:text-5xl lg:text-6xl">
-                  See how answer engines interpret your domain.
-                </h1>
-                <p className="max-w-2xl text-base leading-7 text-zinc-600 sm:text-lg">
-                  Check how clearly your site communicates what it is, who it serves, and how citation-ready it feels,
-                  then get a sharp action plan for what to fix first.
-                </p>
-              </div>
+      <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-9">
+        <section className="pt-2 sm:pt-4">
+          <Surface className="overflow-hidden px-6 py-8 sm:px-8 sm:py-10 xl:px-12 xl:py-12">
+            <div className="grid gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:items-end">
+              <div className="max-w-3xl space-y-8">
+                <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
+                  <Compass className="h-3.5 w-3.5" />
+                  Signal Atlas, AI visibility diagnostic
+                </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="rounded-[1.75rem] border border-zinc-200 bg-white p-2 shadow-[0_10px_30px_rgba(15,23,42,0.05)]">
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.2rem] px-4 py-3 text-zinc-500">
-                      <Globe className="h-5 w-5 flex-none text-zinc-400" />
-                      <input
-                        type="text"
-                        inputMode="url"
-                        autoComplete="off"
-                        value={domain}
-                        onChange={(event) => setDomain(event.target.value)}
-                        placeholder="Enter a domain, for example stripe.com"
-                        className="w-full border-0 bg-transparent text-[15px] text-zinc-950 outline-none placeholder:text-zinc-400"
-                      />
+                <div className="space-y-4 sm:space-y-5">
+                  <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.05em] text-zinc-950 sm:text-5xl lg:text-[4.25rem] lg:leading-[1.02]">
+                    See how answer engines interpret your domain.
+                  </h1>
+                  <p className="max-w-2xl text-base leading-8 text-zinc-600 sm:text-[1.08rem]">
+                    Check how clearly your site communicates what it is, who it serves, how citation-ready it feels,
+                    and what to fix first, all from accessible public-web evidence.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="rounded-[1.8rem] border border-zinc-200 bg-white p-2.5 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.3rem] px-4 py-3.5 text-zinc-500">
+                        <Globe className="h-5 w-5 flex-none text-zinc-400" />
+                        <input
+                          type="text"
+                          inputMode="url"
+                          autoComplete="off"
+                          value={domain}
+                          onChange={(event) => setDomain(event.target.value)}
+                          placeholder="Enter a domain, for example stripe.com"
+                          className="w-full border-0 bg-transparent text-[15px] text-zinc-950 outline-none placeholder:text-zinc-400"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="inline-flex items-center justify-center gap-2 rounded-[1.3rem] bg-sky-600 px-5 py-3.5 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {loading ? "Analyzing" : "Analyze domain"}
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
                     </div>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="inline-flex items-center justify-center gap-2 rounded-[1.2rem] bg-zinc-950 px-5 py-3.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {loading ? "Analyzing" : "Analyze domain"}
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+                    <span>Try</span>
+                    {EXAMPLES.map((example) => (
+                      <button
+                        key={example}
+                        type="button"
+                        onClick={() => setDomain(example)}
+                        className="rounded-full bg-zinc-100 px-3 py-1.5 transition hover:bg-zinc-200"
+                      >
+                        {example}
+                      </button>
+                    ))}
+                  </div>
+
+                  <p className="max-w-2xl text-sm leading-6 text-zinc-500">
+                    Uses accessible public pages, crawl-derived evidence, and an LLM synthesis layer. It does not claim direct
+                    reads from closed AI platforms.
+                  </p>
+                </form>
+
+                {error ? (
+                  <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />
+                    <p>{error}</p>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="grid gap-4 xl:grid-cols-2">
+                <div className="rounded-[1.7rem] border border-zinc-200/80 bg-zinc-50/90 p-5">
+                  <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                    <Radar className="h-4 w-4" />
+                    What gets assessed
+                  </div>
+                  <div className="mt-4 grid gap-3 text-sm text-zinc-600">
+                    {[
+                      "Brand, category, and buyer clarity",
+                      "Crawl-backed citation and answer readiness",
+                      "Trust, proof, structure, and machine-readable signals",
+                      "Concrete fixes plus rerun comparison over time",
+                    ].map((item) => (
+                      <div key={item} className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-500" />
+                        <span>{item}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500">
-                  <span>Try</span>
-                  {EXAMPLES.map((example) => (
-                    <button
-                      key={example}
-                      type="button"
-                      onClick={() => setDomain(example)}
-                      className="rounded-full bg-zinc-100 px-3 py-1.5 transition hover:bg-zinc-200"
-                    >
-                      {example}
-                    </button>
-                  ))}
+                <div className="rounded-[1.7rem] border border-sky-100 bg-[linear-gradient(180deg,#f9fcff_0%,#eef6ff_100%)] p-5">
+                  <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                    <Sparkles className="h-4 w-4 text-sky-600" />
+                    Report style
+                  </div>
+                  <div className="mt-5 space-y-4">
+                    <div>
+                      <p className="text-4xl font-semibold tracking-tight text-zinc-950">74</p>
+                      <p className="mt-2 max-w-xs text-sm leading-6 text-zinc-600">
+                        Understandable, but not yet consistently citation-ready.
+                      </p>
+                    </div>
+                    <div className="grid gap-3 rounded-[1.35rem] border border-white/80 bg-white/80 p-4 text-sm text-zinc-700 shadow-[0_10px_25px_rgba(59,130,246,0.07)]">
+                      <div className="flex items-center justify-between">
+                        <span>Evidence-backed signals</span>
+                        <span>8</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Observed evidence layer</span>
+                        <span>Live</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Rerun comparison</span>
+                        <span>Built in</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-
-                <p className="text-sm leading-6 text-zinc-500">
-                  Uses accessible public pages and an LLM synthesis layer. It does not claim direct reads from closed AI
-                  platforms.
-                </p>
-              </form>
-
-              {error ? (
-                <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                  <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />
-                  <p>{error}</p>
-                </div>
-              ) : null}
+              </div>
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              <div className="rounded-[1.8rem] border border-zinc-200/80 bg-zinc-50 p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
-                <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                  <Radar className="h-4 w-4" />
-                  What gets assessed
-                </div>
-                <div className="mt-4 grid gap-3 text-sm text-zinc-600">
-                  {[
-                    "Brand and category clarity",
-                    "Citation readiness across key pages",
-                    "Trust, proof, and structured signals",
-                    "Concrete fixes for better answer-engine visibility",
-                  ].map((item) => (
-                    <div key={item} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-zinc-400" />
-                      <span>{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-[1.8rem] border border-zinc-200/80 bg-zinc-950 p-5 text-white shadow-[0_16px_40px_rgba(15,23,42,0.12)]">
-                <div className="flex items-center gap-2 text-sm font-medium text-zinc-300">
-                  <Sparkles className="h-4 w-4" />
-                  Report style
-                </div>
-                <div className="mt-6 space-y-4">
-                  <div>
-                    <p className="text-4xl font-semibold tracking-tight">74</p>
-                    <p className="mt-2 max-w-xs text-sm leading-6 text-zinc-300">
-                      Understandable, but not yet consistently citation-ready.
-                    </p>
-                  </div>
-                  <div className="grid gap-3 rounded-2xl bg-white/6 p-4 text-sm text-zinc-200">
-                    <div className="flex items-center justify-between">
-                      <span>Brand clarity</span>
-                      <span>82</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Citation readiness</span>
-                      <span>61</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Trust signals</span>
-                      <span>68</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          </Surface>
         </section>
 
         {loading ? (
-          <section className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.05)] sm:p-8">
-            <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">In progress</p>
+          <Surface className="p-6 sm:p-8">
+            <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+              <div className="space-y-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">In progress</p>
                 <h2 className="text-3xl font-semibold tracking-tight text-zinc-950">Running the diagnostic</h2>
-                <p className="max-w-lg text-sm leading-6 text-zinc-600 sm:text-base">
-                  Calm, lightweight crawl first. Then we synthesize the accessible evidence into an executive-friendly read.
+                <p className="max-w-lg text-sm leading-7 text-zinc-600 sm:text-base">
+                  These steps now reflect the real server-side crawl and report pipeline, not a purely staged animation.
                 </p>
+                {currentStage ? (
+                  <div className="rounded-[1.5rem] border border-sky-100 bg-sky-50/70 px-4 py-3">
+                    <div className="flex items-center gap-2 text-sm font-medium text-sky-700">
+                      <LoaderCircle className="h-4 w-4 animate-spin" />
+                      {currentStage.message}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-              <div className="space-y-3 rounded-[1.75rem] bg-zinc-50 p-5 ring-1 ring-inset ring-zinc-200">
-                {LOADING_STEPS.map((step, index) => {
-                  const active = index === stepIndex;
-                  const complete = index < stepIndex;
+
+              <div className="space-y-3 rounded-[1.8rem] border border-zinc-200 bg-zinc-50/90 p-4 sm:p-5">
+                {progressFeed.map((event, index) => {
+                  const isComplete = index < progressFeed.length - 1 || !loading;
+                  const isActive = index === progressFeed.length - 1 && loading;
                   return (
                     <div
-                      key={step}
-                      className={`flex items-center gap-3 rounded-2xl px-3 py-3 transition ${
-                        active ? "bg-white shadow-sm ring-1 ring-inset ring-zinc-200" : ""
-                      }`}
+                      key={`${event.stage}-${index}`}
+                      className={`rounded-[1.35rem] px-4 py-3 transition ${isActive ? "bg-white ring-1 ring-inset ring-sky-200 shadow-sm" : "bg-white/70"}`}
                     >
-                      <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
-                          complete
-                            ? "bg-emerald-100 text-emerald-700"
-                            : active
-                              ? "bg-zinc-900 text-white"
-                              : "bg-zinc-200 text-zinc-500"
-                        }`}
-                      >
-                        {complete ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-zinc-900">{step}</p>
-                        <p className="text-xs text-zinc-500">
-                          {active ? "Current step" : complete ? "Completed" : "Queued"}
-                        </p>
+                      <div className="flex items-start gap-3">
+                        <div
+                          className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
+                            isActive
+                              ? "bg-sky-600 text-white"
+                              : isComplete
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-zinc-200 text-zinc-500"
+                          }`}
+                        >
+                          {isComplete && !isActive ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-zinc-900">{event.message}</p>
+                          <p className="mt-1 text-xs text-zinc-500">{event.stage.replace(/-/g, " ")}</p>
+                        </div>
                       </div>
                     </div>
                   );
                 })}
               </div>
             </div>
-          </section>
+          </Surface>
         ) : null}
 
         {report ? (
           <div ref={reportRef} className="space-y-8 pb-16">
-            <section className="overflow-hidden rounded-[2rem] border border-zinc-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.05)]">
-              <div className="grid gap-0 lg:grid-cols-[0.78fr_1.22fr]">
-                <div className="border-b border-zinc-200 bg-zinc-950 px-6 py-8 text-white lg:border-b-0 lg:border-r lg:px-8">
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-400">Top summary</p>
-                  <div className="mt-6 flex items-end gap-4">
-                    <p className="text-7xl font-semibold tracking-[-0.05em]">{report.summary.score}</p>
-                    <p className="pb-3 text-sm text-zinc-300">AI visibility readiness</p>
+            <Surface className="overflow-hidden p-6 sm:p-8">
+              <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr] xl:items-start">
+                <div className="rounded-[1.85rem] border border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">Top summary</p>
+                  <div className="mt-5 flex items-end gap-4">
+                    <p className="text-7xl font-semibold tracking-[-0.06em] text-zinc-950">{report.summary.score}</p>
+                    <p className="pb-3 text-sm text-zinc-500">AI visibility readiness</p>
                   </div>
-                  <p className="mt-6 max-w-sm text-lg leading-8 text-zinc-100">{report.summary.verdict}</p>
-                  <p className="mt-3 max-w-sm text-sm leading-6 text-zinc-400">{report.summary.explanation}</p>
+                  <p className="mt-5 max-w-md text-xl font-medium leading-9 text-zinc-950">{report.summary.verdict}</p>
+                  <p className="mt-3 max-w-lg text-sm leading-7 text-zinc-600">{report.summary.explanation}</p>
+                  <div className="mt-5 rounded-[1.4rem] border border-white/80 bg-white/80 px-4 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">What this means</p>
+                    <p className="mt-2 text-sm leading-7 text-zinc-700">{report.summary.whatThisMeans}</p>
+                  </div>
                 </div>
 
-                <div className="px-6 py-8 lg:px-8">
+                <div className="space-y-5">
                   <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-500">
                     <span className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1.5 font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200">
                       <BadgeCheck className="h-4 w-4" />
@@ -385,24 +450,126 @@ export function DomainDiagnostic() {
                     </span>
                   </div>
 
-                  <div className="mt-8 grid gap-4 md:grid-cols-3">
+                  <div className="grid gap-4 md:grid-cols-3">
                     {report.snapshot.slice(0, 3).map((signal) => (
-                      <div key={signal.key} className="rounded-3xl bg-zinc-50 p-5 ring-1 ring-inset ring-zinc-200">
+                      <div key={signal.key} className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
                         <p className="text-sm text-zinc-600">{signal.label}</p>
-                        <p className={`mt-2 text-3xl font-semibold tracking-tight ${scoreTone(signal.score).text}`}>
-                          {signal.score}
-                        </p>
+                        <p className={`mt-2 text-3xl font-semibold tracking-tight ${scoreTone(signal.score).text}`}>{signal.score}</p>
                         <p className="mt-3 text-sm leading-6 text-zinc-600">{signal.detail}</p>
                       </div>
                     ))}
                   </div>
 
-                  <div className="mt-6 rounded-3xl border border-zinc-200 bg-zinc-50 p-5">
-                    <p className="text-sm leading-6 text-zinc-600">{report.sourceNote}</p>
+                  <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                    <p className="text-sm leading-7 text-zinc-600">{report.sourceNote}</p>
                   </div>
                 </div>
               </div>
-            </section>
+            </Surface>
+
+            {report.comparison ? (
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Proof loop"
+                  title="What changed since the last run"
+                  description="A compact rerun comparison that separates observed evidence changes from inferred likely impact."
+                />
+                <div className="mt-7 grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
+                  <div className="space-y-4">
+                    <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-medium text-zinc-700">Previous run</p>
+                          <p className="mt-1 text-sm text-zinc-500">{previousRunAt}</p>
+                        </div>
+                        <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset ${deltaTone(report.comparison.scoreDelta)}`}>
+                          <RefreshCcw className="h-4 w-4" />
+                          {report.comparison.scoreDelta > 0 ? "+" : ""}
+                          {report.comparison.scoreDelta} points
+                        </span>
+                      </div>
+                      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-[1.2rem] border border-white/80 bg-white/85 p-4">
+                          <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">Previous</p>
+                          <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950">{report.comparison.previousScore}</p>
+                        </div>
+                        <div className="rounded-[1.2rem] border border-white/80 bg-white/85 p-4">
+                          <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">Current</p>
+                          <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950">{report.comparison.currentScore}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                      <p className="text-sm font-medium text-zinc-900">Observed changes</p>
+                      <div className="mt-4 space-y-3">
+                        {report.comparison.observedChanges.map((item) => (
+                          <div key={item} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
+                            {item}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                      <p className="text-sm font-medium text-zinc-900">Signal shifts</p>
+                      <div className="mt-4 space-y-3">
+                        {report.comparison.snapshotChanges.map((change) => (
+                          <div key={change.key} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3">
+                            <div className="flex items-center justify-between gap-3">
+                              <p className="text-sm font-medium text-zinc-900">{change.label}</p>
+                              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${deltaTone(change.delta)}`}>
+                                {change.delta > 0 ? "+" : ""}
+                                {change.delta}
+                              </span>
+                            </div>
+                            <p className="mt-2 text-sm text-zinc-500">
+                              {change.previous} → {change.current}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                        <p className="text-sm font-medium text-zinc-900">Likely impact</p>
+                        <div className="mt-4 space-y-3">
+                          {report.comparison.likelyImpact.map((item) => (
+                            <div key={item} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
+                              {item}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                        <p className="text-sm font-medium text-zinc-900">Blocker movement</p>
+                        <div className="mt-4 space-y-3">
+                          {report.comparison.resolvedBlockers.length ? (
+                            <div className="rounded-[1.2rem] border border-emerald-100 bg-emerald-50/80 px-4 py-3 text-sm leading-6 text-emerald-700">
+                              Resolved: {report.comparison.resolvedBlockers.join(" · ")}
+                            </div>
+                          ) : null}
+                          {report.comparison.newBlockers.length ? (
+                            <div className="rounded-[1.2rem] border border-rose-100 bg-rose-50/80 px-4 py-3 text-sm leading-6 text-rose-700">
+                              New: {report.comparison.newBlockers.join(" · ")}
+                            </div>
+                          ) : null}
+                          {!report.comparison.newBlockers.length && !report.comparison.resolvedBlockers.length ? (
+                            <div className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
+                              No major blocker movement was detected since the previous saved run.
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Surface>
+            ) : null}
 
             <section className="space-y-6">
               <SectionHeading
@@ -417,33 +584,47 @@ export function DomainDiagnostic() {
               </div>
             </section>
 
-            <section className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
-              <div className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.04)] sm:p-8">
+            <section className="grid gap-6 xl:grid-cols-[1.02fr_0.98fr]">
+              <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Interpretation"
                   title="How AI likely interprets your domain"
-                  description="This is the inferred read a modern model is likely to form from the pages we could access."
+                  description="This is the inferred read the model is likely to form, but it is now grounded in the evidence captured during the crawl."
                 />
                 <div className="mt-8 grid gap-4">
                   {[
-                    ["What the company likely is", report.interpretation.company.value, report.interpretation.company.confidence, report.interpretation.company.note],
-                    ["Who it likely serves", report.interpretation.audience.value, report.interpretation.audience.confidence, report.interpretation.audience.note],
-                    ["What it likely does", report.interpretation.offering.value, report.interpretation.offering.confidence, report.interpretation.offering.note],
-                  ].map(([label, value, confidence, note]) => (
-                    <div key={String(label)} className="rounded-3xl bg-zinc-50 p-5 ring-1 ring-inset ring-zinc-200">
+                    { label: "What the company likely is", field: report.interpretation.company },
+                    { label: "Who it likely serves", field: report.interpretation.audience },
+                    { label: "What it likely does", field: report.interpretation.offering },
+                  ].map(({ label, field }) => (
+                    <div key={label} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm font-medium text-zinc-700">{label}</p>
-                        <span className={`text-sm font-medium ${confidenceTone(String(confidence))}`}>{confidence}</span>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(field.confidence)}`}>
+                          {field.confidence}
+                        </span>
                       </div>
-                      <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{value}</p>
-                      <p className="mt-3 text-sm leading-6 text-zinc-600">{note}</p>
+                      <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{field.value}</p>
+                      <p className="mt-3 text-sm leading-6 text-zinc-600">{field.note}</p>
+                      {field.evidence.length ? (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {field.evidence.map((item) => (
+                            <span
+                              key={item}
+                              className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
+                            >
+                              {item}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   ))}
                 </div>
-              </div>
+              </Surface>
 
               <div className="space-y-6">
-                <div className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.04)] sm:p-8">
+                <Surface className="p-6 sm:p-8">
                   <SectionHeading
                     eyebrow="Confidence"
                     title="Where the model is confident vs unsure"
@@ -451,74 +632,185 @@ export function DomainDiagnostic() {
                   />
                   <div className="mt-6 space-y-3">
                     {report.interpretation.uncertainties.map((uncertainty) => (
-                      <div key={uncertainty} className="flex items-start gap-3 rounded-2xl bg-zinc-50 px-4 py-3 ring-1 ring-inset ring-zinc-200">
+                      <div key={uncertainty} className="flex items-start gap-3 rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
                         <AlertCircle className="mt-0.5 h-4 w-4 flex-none text-zinc-400" />
                         <p className="text-sm leading-6 text-zinc-600">{uncertainty}</p>
                       </div>
                     ))}
                   </div>
-                </div>
+                </Surface>
 
-                <div className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.04)] sm:p-8">
+                <Surface className="p-6 sm:p-8">
                   <SectionHeading
-                    eyebrow="Evidence"
-                    title="Pages included in the diagnostic"
-                    description="A deliberately lightweight crawl of high-value public pages."
+                    eyebrow="Observed evidence"
+                    title="What the crawl actually found"
+                    description={report.evidence.summary}
                   />
                   <div className="mt-6 space-y-3">
-                    {report.pagesAnalyzed.map((page) => (
+                    {report.evidence.snippets.map((snippet) => (
+                      <div key={`${snippet.pageUrl}-${snippet.label}`} className="rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                        <div className="flex items-center gap-2 text-sm font-medium text-zinc-800">
+                          <ScanSearch className="h-4 w-4 text-sky-600" />
+                          {snippet.label}
+                        </div>
+                        <p className="mt-3 text-sm leading-7 text-zinc-600">{snippet.snippet}</p>
+                        <a
+                          href={snippet.pageUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800"
+                        >
+                          {snippet.pageUrl}
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </Surface>
+              </div>
+            </section>
+
+            <section className="grid gap-6 xl:grid-cols-[1.06fr_0.94fr]">
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Evidence layer"
+                  title="Signals present, absent, and contributing pages"
+                  description="This section makes the report more inspectable, so users can see the underlying evidence rather than only the conclusions."
+                />
+                <div className="mt-8 grid gap-4">
+                  {report.evidence.observedSignals.map((signal) => (
+                    <div key={signal.key} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-medium text-zinc-900">{signal.label}</p>
+                          <p className="mt-2 text-sm leading-6 text-zinc-600">{signal.finding}</p>
+                        </div>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${signal.status === "present" ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : signal.status === "mixed" ? "bg-amber-50 text-amber-700 ring-amber-200" : "bg-rose-50 text-rose-700 ring-rose-200"}`}>
+                          {signal.status}
+                        </span>
+                      </div>
+                      <div className="mt-4 grid gap-3 lg:grid-cols-[1.05fr_0.95fr]">
+                        <div className="space-y-2">
+                          {signal.details.map((detail) => (
+                            <div key={detail} className="rounded-[1.15rem] bg-white/90 px-4 py-3 text-sm leading-6 text-zinc-600 ring-1 ring-inset ring-zinc-200">
+                              {detail}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="space-y-2">
+                          {signal.supportingPages.length ? (
+                            signal.supportingPages.map((page) => (
+                              <a
+                                key={page.url}
+                                href={page.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-center justify-between gap-3 rounded-[1.15rem] bg-white/90 px-4 py-3 text-sm text-zinc-600 ring-1 ring-inset ring-zinc-200 hover:bg-white"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate font-medium text-zinc-900">{page.title}</p>
+                                  <p className="truncate text-xs text-zinc-500">{page.pageType}</p>
+                                </div>
+                                <ChevronRight className="h-4 w-4 flex-none text-zinc-400" />
+                              </a>
+                            ))
+                          ) : (
+                            <div className="rounded-[1.15rem] bg-white/90 px-4 py-3 text-sm leading-6 text-zinc-500 ring-1 ring-inset ring-zinc-200">
+                              No clear supporting page was captured for this signal.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Surface>
+
+              <div className="space-y-6">
+                <Surface className="p-6 sm:p-8">
+                  <SectionHeading
+                    eyebrow="Coverage"
+                    title="Pages that contributed most"
+                    description="The highest-leverage pages in the current diagnostic."
+                  />
+                  <div className="mt-6 space-y-3">
+                    {report.evidence.strongestPages.map((page) => (
                       <a
                         key={page.url}
                         href={page.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between gap-4 rounded-2xl bg-zinc-50 px-4 py-3 transition hover:bg-zinc-100"
+                        className="block rounded-[1.35rem] border border-zinc-200 bg-zinc-50/80 p-4 transition hover:bg-white"
                       >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-zinc-900">{page.title}</p>
-                          <p className="truncate text-sm text-zinc-500">{page.url}</p>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-zinc-900">{page.title}</p>
+                            <p className="mt-1 text-xs uppercase tracking-[0.18em] text-zinc-500">{page.pageType}</p>
+                          </div>
+                          <ChevronRight className="h-4 w-4 flex-none text-zinc-400" />
                         </div>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200">
-                          {page.pageType}
-                          <ChevronRight className="h-3 w-3" />
-                        </span>
+                        <p className="mt-3 text-sm leading-6 text-zinc-600">{page.reason}</p>
                       </a>
                     ))}
                   </div>
-                </div>
+                </Surface>
+
+                <Surface className="p-6 sm:p-8">
+                  <SectionHeading
+                    eyebrow="Missing signals"
+                    title="What still looks thin"
+                    description="These are the gaps most likely to reduce citation likelihood or clarity."
+                  />
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    {report.evidence.missingSignals.length ? (
+                      report.evidence.missingSignals.map((item) => (
+                        <span
+                          key={item}
+                          className="inline-flex items-center rounded-full bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 ring-1 ring-inset ring-rose-200"
+                        >
+                          {item}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                        No major missing signal surfaced in the accessible crawl.
+                      </span>
+                    )}
+                  </div>
+                </Surface>
               </div>
             </section>
 
-            <section className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
-              <div className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.04)] sm:p-8">
+            <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+              <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Blockers"
                   title="Why the site may or may not surface well"
-                  description="The main issues reducing clarity, citation potential, or confidence in the accessible content."
+                  description="The main issues reducing clarity, citation potential, or answer-engine confidence."
                 />
                 <div className="mt-8 space-y-3">
                   {report.blockers.map((blocker) => (
-                    <div key={blocker} className="flex items-start gap-3 rounded-2xl bg-zinc-50 px-4 py-3 ring-1 ring-inset ring-zinc-200">
+                    <div key={blocker} className="flex items-start gap-3 rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
                       <AlertCircle className="mt-0.5 h-4 w-4 flex-none text-zinc-400" />
                       <p className="text-sm leading-6 text-zinc-600">{blocker}</p>
                     </div>
                   ))}
                 </div>
-              </div>
+              </Surface>
 
-              <div className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.04)] sm:p-8">
+              <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="What to fix first"
                   title="A concrete action plan"
-                  description="Short, operational recommendations ordered by likely impact on AI visibility and citation readiness."
+                  description="Short, operational recommendations ordered by likely leverage on AI visibility and citation readiness."
                 />
                 <div className="mt-8 grid gap-5 lg:grid-cols-3">
                   {recommendationGroups.map((group) => (
-                    <div key={group.bucket} className="rounded-3xl bg-zinc-50 p-4 ring-1 ring-inset ring-zinc-200">
+                    <div key={group.bucket} className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-4">
                       <p className="text-sm font-semibold text-zinc-900">{group.bucket}</p>
                       <div className="mt-4 space-y-3">
                         {group.items.map((item) => (
-                          <div key={item.title} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-inset ring-zinc-200">
+                          <div key={item.title} className="rounded-[1.25rem] border border-white/80 bg-white/90 p-4 shadow-[0_8px_20px_rgba(15,23,42,0.03)] ring-1 ring-inset ring-zinc-200">
                             <p className="text-sm font-medium text-zinc-950">{item.title}</p>
                             <p className="mt-2 text-sm leading-6 text-zinc-600">{item.detail}</p>
                             <p className="mt-3 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">{item.impact}</p>
@@ -528,21 +820,21 @@ export function DomainDiagnostic() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </Surface>
             </section>
 
             <section className="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
-              <div className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.04)] sm:p-8">
+              <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Citation-ready opportunities"
                   title="Content worth creating or improving"
-                  description="These are the most leverage-heavy content formats for better answer-engine visibility."
+                  description="These are the content surfaces most likely to increase citation likelihood without bloating the product."
                 />
                 <div className="mt-8 grid gap-4 md:grid-cols-2">
                   {report.opportunities.map((item) => (
-                    <div key={item.title} className="rounded-3xl bg-zinc-50 p-5 ring-1 ring-inset ring-zinc-200">
+                    <div key={item.title} className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
                       <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                        <Layers3 className="h-4 w-4" />
+                        <Layers3 className="h-4 w-4 text-sky-600" />
                         {item.title}
                       </div>
                       <p className="mt-3 text-sm leading-6 text-zinc-600">{item.detail}</p>
@@ -551,15 +843,15 @@ export function DomainDiagnostic() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </Surface>
 
               <div className="space-y-6">
                 {report.competitors && report.competitors.length ? (
-                  <div className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.04)] sm:p-8">
+                  <Surface className="p-6 sm:p-8">
                     <SectionHeading
                       eyebrow="Optional lens"
                       title="Likely peers"
-                      description="Only included when the category appears clear enough to infer a comparison set."
+                      description="Only shown when the category appears clear enough to infer a comparison set."
                     />
                     <div className="mt-6 flex flex-wrap gap-3">
                       {report.competitors.map((competitor) => (
@@ -572,24 +864,116 @@ export function DomainDiagnostic() {
                         </span>
                       ))}
                     </div>
-                  </div>
+                  </Surface>
                 ) : null}
 
-                <div className="rounded-[2rem] border border-zinc-200 bg-zinc-950 p-6 text-white shadow-[0_18px_40px_rgba(15,23,42,0.14)] sm:p-8">
-                  <div className="flex items-center gap-2 text-sm font-medium text-zinc-300">
-                    <ShieldCheck className="h-4 w-4" />
+                <Surface className="p-6 sm:p-8">
+                  <SectionHeading
+                    eyebrow="Crawl summary"
+                    title="Technical credibility for this run"
+                    description="A compact summary of what the crawler discovered, analyzed, and skipped."
+                  />
+                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                    {[
+                      ["Pages discovered", String(report.crawlSummary.pagesDiscovered)],
+                      ["Pages analyzed", String(report.crawlSummary.pagesAnalyzed)],
+                      ["Pages skipped", String(report.crawlSummary.pagesSkipped)],
+                      ["Page types found", report.crawlSummary.pageTypesFound.join(", ")],
+                      ["Sitemap", report.crawlSummary.sitemapStatus],
+                      ["Robots", report.crawlSummary.robotsStatus],
+                      ["Structured data", report.crawlSummary.structuredDataDetected ? "detected" : "not detected"],
+                      ["Proof loop", report.comparison ? "previous run compared" : "first saved run"],
+                    ].map(([label, value]) => (
+                      <div key={String(label)} className="rounded-[1.25rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                        <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">{label}</p>
+                        <p className="mt-2 text-sm leading-6 text-zinc-800">{value}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-5 space-y-3">
+                    {report.crawlSummary.crawlConstraints.length ? (
+                      report.crawlSummary.crawlConstraints.map((item) => (
+                        <div key={item} className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 text-sm leading-6 text-zinc-600">
+                          {item}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 text-sm leading-6 text-zinc-600">
+                        No notable crawl constraints were encountered in this run.
+                      </div>
+                    )}
+                  </div>
+                </Surface>
+
+                <Surface className="p-6 sm:p-8">
+                  <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                    <ShieldCheck className="h-4 w-4 text-sky-600" />
                     Methodology and honesty
                   </div>
-                  <div className="mt-6 space-y-3 text-sm leading-6 text-zinc-300">
+                  <div className="mt-6 space-y-3 text-sm leading-6 text-zinc-600">
                     {report.methodology.map((item) => (
-                      <div key={item} className="flex items-start gap-3">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-zinc-500" />
+                      <div key={item} className="flex items-start gap-3 rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-600" />
                         <span>{item}</span>
                       </div>
                     ))}
                   </div>
-                </div>
+                </Surface>
               </div>
+            </section>
+
+            <section className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Pages analyzed"
+                  title="Key pages included in the diagnostic"
+                  description="A lightweight but more reliable crawl of the most important public pages."
+                />
+                <div className="mt-6 space-y-3">
+                  {report.pagesAnalyzed.map((page) => (
+                    <a
+                      key={page.url}
+                      href={page.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-4 rounded-[1.35rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 transition hover:bg-white"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-zinc-900">{page.title}</p>
+                        <p className="truncate text-sm text-zinc-500">{page.url}</p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200">
+                        {page.pageType}
+                        <ChevronRight className="h-3 w-3" />
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </Surface>
+
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Page-type mix"
+                  title="How the accessible site is structured"
+                  description="A quick read on the page types the crawl could actually find."
+                />
+                <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  {report.evidence.pageTypeBreakdown.map((item) => (
+                    <div key={item.type} className="rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 text-sm font-medium text-zinc-800">
+                          <FileStack className="h-4 w-4 text-sky-600" />
+                          {item.type}
+                        </div>
+                        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200">
+                          {item.count}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Surface>
             </section>
           </div>
         ) : null}

@@ -15,7 +15,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Signal Atlas",
-  description: "A low-friction AI visibility diagnostic for understanding how answer engines may interpret your domain.",
+  description:
+    "A low-friction AI visibility diagnostic that uses public-web evidence to estimate answer-engine readiness and compare progress over time.",
 };
 
 export default function RootLayout({
