@@ -245,7 +245,7 @@ export function DomainDiagnostic() {
       <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
         <section className="pt-3 sm:pt-5">
           <Surface className="overflow-hidden px-6 py-8 sm:px-10 sm:py-10 xl:px-16 xl:py-12">
-            <div className="mx-auto max-w-[52rem]">
+            <div className="grid gap-10 xl:grid-cols-[0.92fr_1.08fr] xl:items-start">
               <div className="space-y-8 text-left">
                 <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
                   <Compass className="h-3.5 w-3.5" />
@@ -314,103 +314,54 @@ export function DomainDiagnostic() {
                 ) : null}
               </div>
 
-            </div>
-          </Surface>
-        </section>
-
-        {loading ? (
-          <Surface className="p-6 sm:p-8">
-            <div className="grid gap-8 xl:grid-cols-[0.92fr_1.08fr] xl:items-start">
-              <div className="space-y-4">
+              <div className="rounded-[1.85rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-5 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-6">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">In progress</p>
-                <h2 className="text-3xl font-semibold tracking-tight text-zinc-950">Estimating how your business may show up</h2>
-                <p className="max-w-lg text-sm leading-7 text-zinc-600 sm:text-base">
+                <h2 className="mt-3 text-[1.85rem] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-[2.2rem]">Estimating how your business may show up</h2>
+                <p className="mt-3 max-w-xl text-sm leading-7 text-zinc-600 sm:text-base">
                   This reflects the real crawl and report pipeline, not a fake staged animation.
                 </p>
-                {currentStage ? (
-                  <div className="rounded-[1.5rem] border border-sky-100 bg-sky-50/70 px-4 py-3">
-                    <div className="flex items-center gap-2 text-sm font-medium text-sky-700">
-                      <LoaderCircle className="h-4 w-4 animate-spin" />
-                      {currentStage.message}
-                    </div>
+                <div className="mt-5 rounded-[1.5rem] border border-sky-100 bg-sky-50/70 px-4 py-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-sky-700">
+                    <LoaderCircle className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                    {currentStage?.message || "Ready when you are. Run a domain to see live progress here."}
                   </div>
-                ) : null}
-              </div>
+                </div>
 
-              <div className="rounded-[1.85rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-5 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-6">
-                <SectionHeading
-                  eyebrow="How you may show up"
-                  title="Likely answer patterns"
-                  description="These are inferred sample answer patterns based on accessible site content. They are not direct captures from closed LLM platforms."
-                />
-                <div className="mt-6 grid gap-4">
-                  <div className="rounded-[1.45rem] border border-zinc-200/80 bg-white/88 p-4 shadow-[0_10px_24px_rgba(15,23,42,0.03)]">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                        <MessageSquareQuote className="h-4 w-4 text-sky-600" />
-                        Likely category answer
+                <div className="mt-6 space-y-3 rounded-[1.8rem] border border-zinc-200 bg-zinc-50/90 p-4 sm:p-5">
+                  {progressFeed.map((event, index) => {
+                    const isComplete = loading ? index < progressFeed.length - 1 : false;
+                    const isActive = loading ? index === progressFeed.length - 1 : index === 0;
+                    return (
+                      <div
+                        key={`${event.stage}-${index}`}
+                        className={`rounded-[1.35rem] px-4 py-3 transition ${isActive ? "bg-white ring-1 ring-inset ring-sky-200 shadow-sm" : "bg-white/70"}`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div
+                            className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
+                              isActive
+                                ? "bg-sky-600 text-white"
+                                : isComplete
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : "bg-zinc-200 text-zinc-500"
+                            }`}
+                          >
+                            {isComplete && !isActive ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-zinc-900">{event.message}</p>
+                            <p className="mt-1 text-xs text-zinc-500">{event.stage.replace(/-/g, " ")}</p>
+                          </div>
+                        </div>
                       </div>
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone("Medium")}`}>
-                        Medium
-                      </span>
-                    </div>
-                    <p className="mt-3 text-[1.02rem] font-medium leading-7 text-zinc-950">A business like yours may be described in one crisp sentence if the public site clearly states what it is, who it serves, and what makes it distinct.</p>
-                    <p className="mt-3 text-sm leading-6 text-zinc-600">This preview reflects the kind of answer pattern Signal Atlas estimates from accessible public-web evidence.</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {['Category language', 'Audience language', 'Clear homepage framing'].map((evidence) => (
-                        <span key={evidence} className="inline-flex items-center rounded-full bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200">
-                          {evidence}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="rounded-[1.45rem] border border-zinc-200/80 bg-white/88 p-4 shadow-[0_10px_24px_rgba(15,23,42,0.03)]">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                        <MessageSquareQuote className="h-4 w-4 text-sky-600" />
-                        Likely buyer-intent answer
-                      </div>
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone("Medium")}`}>
-                        Medium
-                      </span>
-                    </div>
-                    <p className="mt-3 text-[1.02rem] font-medium leading-7 text-zinc-950">You may show up for some high-intent questions, but the answer quality depends on how well pricing, use cases, proof, and support content line up.</p>
-                    <p className="mt-3 text-sm leading-6 text-zinc-600">Buyer-intent prompts usually reward sites that reinforce the same message across key commercial pages.</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {['Pricing', 'Use cases', 'Proof signals'].map((evidence) => (
-                        <span key={evidence} className="inline-flex items-center rounded-full bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200">
-                          {evidence}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="rounded-[1.45rem] border border-zinc-200/80 bg-white/88 p-4 shadow-[0_10px_24px_rgba(15,23,42,0.03)]">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                        <MessageSquareQuote className="h-4 w-4 text-sky-600" />
-                        Likely weakness or omission
-                      </div>
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone("High")}`}>
-                        High
-                      </span>
-                    </div>
-                    <p className="mt-3 text-[1.02rem] font-medium leading-7 text-zinc-950">If comparison, FAQ, or proof content stays thin, recommendation-style answers may remain vague or favor clearer competitors.</p>
-                    <p className="mt-3 text-sm leading-6 text-zinc-600">This product is designed to surface the content gaps most likely to affect inclusion and clarity in future LLM answers.</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {['Comparison content', 'FAQ coverage', 'Trust and proof'].map((evidence) => (
-                        <span key={evidence} className="inline-flex items-center rounded-full bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200">
-                          {evidence}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
           </Surface>
-        ) : null}
+        </section>
+
 
         {report ? (
           <div ref={reportRef} className="space-y-8 pb-16">
