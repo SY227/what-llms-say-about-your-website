@@ -15,7 +15,6 @@ import {
   Layers3,
   LoaderCircle,
   MessageSquareQuote,
-  Radar,
   RefreshCcw,
   ScanSearch,
   Search,
@@ -243,27 +242,27 @@ export function DomainDiagnostic() {
       <div className="absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.10),_rgba(255,255,255,0)_56%)]" />
       <div className="absolute left-1/2 top-0 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,_rgba(255,255,255,0.9),_rgba(255,255,255,0))] blur-3xl" />
 
-      <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
-        <section className="pt-2 sm:pt-4">
-          <Surface className="overflow-hidden px-6 py-8 sm:px-8 sm:py-10 xl:px-12 xl:py-14">
-            <div className="grid gap-12 xl:grid-cols-[1.06fr_0.94fr] xl:items-center">
-              <div className="max-w-3xl space-y-9">
+      <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
+        <section className="pt-3 sm:pt-6">
+          <Surface className="overflow-hidden px-6 py-10 sm:px-10 sm:py-12 xl:px-16 xl:py-16">
+            <div className="mx-auto max-w-[52rem]">
+              <div className="space-y-10 text-left">
                 <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
                   <Compass className="h-3.5 w-3.5" />
                   Signal Atlas, LLM answer visibility for businesses
                 </div>
 
                 <div className="space-y-4 sm:space-y-6">
-                  <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-5xl lg:text-[4.35rem] lg:leading-[1.01]">
+                  <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-5xl lg:text-[4.6rem] lg:leading-[0.99]">
                     Do you show up in LLM answers?
                   </h1>
-                  <p className="max-w-[41rem] text-base leading-8 text-zinc-600 sm:text-[1.08rem] sm:leading-[2rem]">
+                  <p className="max-w-[42rem] text-[1.02rem] leading-8 text-zinc-600 sm:text-[1.12rem] sm:leading-[2.05rem]">
                     Enter your domain to see whether your business is likely to appear in LLM answers, how it may be described, and what to change to improve visibility.
                   </p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  <div className="rounded-[1.8rem] border border-zinc-200 bg-white p-2.5 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
+                  <div className="rounded-[1.9rem] border border-zinc-200/90 bg-white p-2.5 shadow-[0_18px_46px_rgba(15,23,42,0.055)]">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.3rem] px-4 py-3.5 text-zinc-500">
                         <Globe className="h-5 w-5 flex-none text-zinc-400" />
@@ -280,7 +279,7 @@ export function DomainDiagnostic() {
                       <button
                         type="submit"
                         disabled={loading}
-                        className="inline-flex items-center justify-center gap-2 rounded-[1.3rem] bg-sky-600 px-5 py-3.5 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-2 rounded-[1.3rem] bg-sky-600 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {loading ? "Analyzing" : "Check visibility"}
                         <ArrowRight className="h-4 w-4" />
@@ -288,7 +287,7 @@ export function DomainDiagnostic() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+                  <div className="flex flex-wrap items-center gap-2.5 text-sm text-zinc-500">
                     <span>Try</span>
                     {EXAMPLES.map((example) => (
                       <button
@@ -302,7 +301,7 @@ export function DomainDiagnostic() {
                     ))}
                   </div>
 
-                  <p className="max-w-2xl text-sm leading-6 text-zinc-500">
+                  <p className="max-w-3xl text-sm leading-7 text-zinc-500">
                     Uses accessible public-web evidence to estimate likely LLM answer visibility. It does not claim direct reads from closed AI platforms.
                   </p>
                 </form>
