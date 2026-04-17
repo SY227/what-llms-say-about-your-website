@@ -4,11 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
-  BadgeCheck,
-  Bot,
   CheckCircle2,
   ChevronRight,
-  Clock3,
   Compass,
   FileStack,
   Globe,
@@ -19,7 +16,6 @@ import {
   ScanSearch,
   Search,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 import type { FetchAttempt, ProgressEvent, SignalScore, VisibilityReport } from "@/lib/types";
@@ -142,7 +138,6 @@ export function DomainDiagnostic() {
   const [error, setError] = useState<string | null>(null);
   const reportRef = useRef<HTMLDivElement | null>(null);
 
-  const analyzedAt = useMemo(() => formatDate(report?.analyzedAt), [report?.analyzedAt]);
   const previousRunAt = useMemo(() => formatDate(report?.comparison?.previousRunAt), [report?.comparison?.previousRunAt]);
   const progressFeed = progressEvents.length ? progressEvents : DEFAULT_PROGRESS;
   const currentStage = progressFeed[progressFeed.length - 1];
@@ -245,76 +240,78 @@ export function DomainDiagnostic() {
       <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
         <section className="pt-3 sm:pt-5">
           <Surface className="overflow-hidden px-6 py-8 sm:px-10 sm:py-10 xl:px-16 xl:py-12">
-            <div className="grid gap-10 xl:grid-cols-[0.92fr_1.08fr] xl:items-start">
-              <div className="space-y-8 text-left">
-                <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
-                  <Compass className="h-3.5 w-3.5" />
-                  Signal Atlas, LLM answer visibility for businesses
-                </div>
+            <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
+              <div className="flex h-full flex-col rounded-[1.85rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-5 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-6">
+                <div className="space-y-8 text-left">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
+                    <Compass className="h-3.5 w-3.5" />
+                    Signal Atlas, LLM answer visibility for businesses
+                  </div>
 
-                <div className="space-y-3 sm:space-y-5">
-                  <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-5xl lg:text-[4.6rem] lg:leading-[0.99]">
-                    Do you show up in LLM answers?
-                  </h1>
-                  <p className="max-w-[42rem] text-[1.02rem] leading-8 text-zinc-600 sm:text-[1.12rem] sm:leading-[2.05rem]">
-                    Enter your domain to see whether your business is likely to appear in LLM answers, how it may be described, and what to change to improve visibility.
-                  </p>
-                </div>
+                  <div className="space-y-3 sm:space-y-5">
+                    <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-5xl lg:text-[4.6rem] lg:leading-[0.99]">
+                      Do you show up in LLM answers?
+                    </h1>
+                    <p className="max-w-[42rem] text-[1.02rem] leading-8 text-zinc-600 sm:text-[1.12rem] sm:leading-[2.05rem]">
+                      Enter your domain to see whether your business is likely to appear in LLM answers, how it may be described, and what to change to improve visibility.
+                    </p>
+                  </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="rounded-[1.9rem] border border-zinc-200/90 bg-white p-2.5 shadow-[0_18px_46px_rgba(15,23,42,0.055)]">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.3rem] px-4 py-3.5 text-zinc-500">
-                        <Globe className="h-5 w-5 flex-none text-zinc-400" />
-                        <input
-                          type="text"
-                          inputMode="url"
-                          autoComplete="off"
-                          value={domain}
-                          onChange={(event) => setDomain(event.target.value)}
-                          placeholder="Enter a domain, for example stripe.com"
-                          className="w-full border-0 bg-transparent text-[15px] text-zinc-950 outline-none placeholder:text-zinc-400"
-                        />
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="rounded-[1.9rem] border border-zinc-200/90 bg-white p-2.5 shadow-[0_18px_46px_rgba(15,23,42,0.055)]">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.3rem] px-4 py-3.5 text-zinc-500">
+                          <Globe className="h-5 w-5 flex-none text-zinc-400" />
+                          <input
+                            type="text"
+                            inputMode="url"
+                            autoComplete="off"
+                            value={domain}
+                            onChange={(event) => setDomain(event.target.value)}
+                            placeholder="Enter a domain, for example stripe.com"
+                            className="w-full border-0 bg-transparent text-[15px] text-zinc-950 outline-none placeholder:text-zinc-400"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={loading}
+                          className="inline-flex items-center justify-center gap-2 rounded-[1.3rem] bg-sky-600 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {loading ? "Analyzing" : "Check visibility"}
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
                       </div>
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="inline-flex items-center justify-center gap-2 rounded-[1.3rem] bg-sky-600 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {loading ? "Analyzing" : "Check visibility"}
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
                     </div>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 text-sm text-zinc-500">
-                    <span>Try</span>
-                    {EXAMPLES.map((example) => (
-                      <button
-                        key={example}
-                        type="button"
-                        onClick={() => setDomain(example)}
-                        className="rounded-full bg-zinc-100 px-3 py-1.5 transition hover:bg-zinc-200"
-                      >
-                        {example}
-                      </button>
-                    ))}
-                  </div>
+                    <div className="flex flex-wrap items-center gap-2.5 text-sm text-zinc-500">
+                      <span>Try</span>
+                      {EXAMPLES.map((example) => (
+                        <button
+                          key={example}
+                          type="button"
+                          onClick={() => setDomain(example)}
+                          className="rounded-full bg-zinc-100 px-3 py-1.5 transition hover:bg-zinc-200"
+                        >
+                          {example}
+                        </button>
+                      ))}
+                    </div>
 
-                  <p className="max-w-3xl text-sm leading-7 text-zinc-500">
-                    Uses accessible public-web evidence to estimate likely LLM answer visibility. It does not claim direct reads from closed AI platforms.
-                  </p>
-                </form>
+                    <p className="max-w-3xl text-sm leading-7 text-zinc-500">
+                      Uses accessible public-web evidence to estimate likely LLM answer visibility. It does not claim direct reads from closed AI platforms.
+                    </p>
+                  </form>
 
-                {error ? (
-                  <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                    <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />
-                    <p>{error}</p>
-                  </div>
-                ) : null}
+                  {error ? (
+                    <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                      <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />
+                      <p>{error}</p>
+                    </div>
+                  ) : null}
+                </div>
               </div>
 
-              <div className="rounded-[1.85rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-5 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-6">
+              <div className="flex h-full flex-col rounded-[1.85rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-5 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-6">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">In progress</p>
                 <h2 className="mt-3 text-[1.85rem] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-[2.2rem]">Estimating how your business may show up</h2>
                 <p className="mt-3 max-w-xl text-sm leading-7 text-zinc-600 sm:text-base">
