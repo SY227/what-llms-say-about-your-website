@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -11,7 +11,6 @@ import {
   Globe,
   Layers3,
   MessageSquareQuote,
-  RefreshCcw,
   ScanSearch,
   Search,
   ShieldCheck,
@@ -56,14 +55,6 @@ const STAGE_TO_GROUP_INDEX = new Map<ProgressStage, number>(
   PROGRESS_GROUPS.flatMap((group, index) => group.stages.map((stage) => [stage, index] as const)),
 );
 
-function formatDate(value?: string | null) {
-  if (!value) return null;
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
 function scoreTone(score: number) {
   if (score >= 75) {
     return {
@@ -95,12 +86,6 @@ function confidenceTone(confidence: string) {
   if (confidence === "High") return "bg-emerald-50 text-emerald-700 ring-emerald-200";
   if (confidence === "Medium") return "bg-amber-50 text-amber-700 ring-amber-200";
   return "bg-rose-50 text-rose-700 ring-rose-200";
-}
-
-function deltaTone(delta: number) {
-  if (delta > 0) return "bg-emerald-50 text-emerald-700 ring-emerald-200";
-  if (delta < 0) return "bg-rose-50 text-rose-700 ring-rose-200";
-  return "bg-zinc-100 text-zinc-600 ring-zinc-200";
 }
 
 function SectionHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
@@ -161,7 +146,6 @@ export function DomainDiagnostic() {
   const [error, setError] = useState<string | null>(null);
   const reportRef = useRef<HTMLDivElement | null>(null);
 
-  const previousRunAt = useMemo(() => formatDate(report?.comparison?.previousRunAt), [report?.comparison?.previousRunAt]);
   const latestProgressStage = progressEvents.length ? progressEvents[progressEvents.length - 1]?.stage : null;
   const activeProgressIndex = latestProgressStage ? (STAGE_TO_GROUP_INDEX.get(latestProgressStage) ?? 0) : 0;
   const progressFeed = PROGRESS_GROUPS;
@@ -380,154 +364,6 @@ export function DomainDiagnostic() {
 
         {report ? (
           <div ref={reportRef} className="space-y-8 pb-16">
-            <Surface className="p-6 sm:p-8">
-              <SectionHeading
-                eyebrow="Access diagnostics"
-                title="What happened during access"
-                description="A productized view of what the app could access, what it could not, and whether browser fallback helped."
-              />
-              <div className="mt-6 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-                <div className="space-y-3">
-                  {report.fetchAttempts.map((attempt) => (
-                    <div key={attempt.url} className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm font-medium text-zinc-900">{attempt.url}</p>
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${attemptTone(attempt)}`}>
-                          {attempt.ok ? "accessible" : attempt.failure?.type || "failed"}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm leading-6 text-zinc-600">
-                        {attempt.ok ? `Accessible${attempt.finalUrl && attempt.finalUrl !== attempt.url ? `, resolved to ${attempt.finalUrl}` : ""}.` : attempt.failure?.message || "Access failed."}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="space-y-4">
-                  <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 p-4">
-                    <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">Browser fallback</p>
-                    <p className="mt-2 text-sm leading-6 text-zinc-800">
-                      {report.browserFallback.attempted
-                        ? report.browserFallback.succeeded
-                          ? "Browser fallback recovered usable rendered HTML."
-                          : report.browserFallback.available
-                            ? "Browser fallback was attempted but did not recover enough real site content."
-                            : "Browser fallback is not available in this environment."
-                        : "Browser fallback was not needed for this run."}
-                    </p>
-                  </div>
-                  <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 p-4">
-                    <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">Primary limitation</p>
-                    <p className="mt-2 text-sm leading-6 text-zinc-800">{report.primaryFailure?.message || "No major access limitation was detected."}</p>
-                  </div>
-                </div>
-              </div>
-            </Surface>
-
-            {report.comparison ? (
-              <Surface className="p-6 sm:p-8">
-                <SectionHeading
-                  eyebrow="Proof loop"
-                  title="What changed in your likely LLM visibility"
-                  description="A compact rerun comparison that separates observed changes from likely impact on how your business may show up in future AI answers."
-                />
-                <div className="mt-7 grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
-                  <div className="space-y-4">
-                    <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-medium text-zinc-700">Previous run</p>
-                          <p className="mt-1 text-sm text-zinc-500">{previousRunAt}</p>
-                        </div>
-                        <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset ${deltaTone(report.comparison.scoreDelta)}`}>
-                          <RefreshCcw className="h-4 w-4" />
-                          {report.comparison.scoreDelta > 0 ? "+" : ""}
-                          {report.comparison.scoreDelta} points
-                        </span>
-                      </div>
-                      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-[1.2rem] border border-white/80 bg-white/85 p-4">
-                          <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">Previous</p>
-                          <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950">{report.comparison.previousScore}</p>
-                        </div>
-                        <div className="rounded-[1.2rem] border border-white/80 bg-white/85 p-4">
-                          <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">Current</p>
-                          <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950">{report.comparison.currentScore}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                      <p className="text-sm font-medium text-zinc-900">Observed changes since last run</p>
-                      <div className="mt-4 space-y-3">
-                        {report.comparison.observedChanges.map((item, index) => (
-                          <div key={`observed-change-${index}`} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
-                            {item}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                      <p className="text-sm font-medium text-zinc-900">Signal shifts</p>
-                      <div className="mt-4 space-y-3">
-                        {report.comparison.snapshotChanges.map((change) => (
-                          <div key={change.key} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3">
-                            <div className="flex items-center justify-between gap-3">
-                              <p className="text-sm font-medium text-zinc-900">{change.label}</p>
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${deltaTone(change.delta)}`}>
-                                {change.delta > 0 ? "+" : ""}
-                                {change.delta}
-                              </span>
-                            </div>
-                            <p className="mt-2 text-sm text-zinc-500">
-                              {change.previous} → {change.current}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                        <p className="text-sm font-medium text-zinc-900">Likely impact on future AI answers</p>
-                        <div className="mt-4 space-y-3">
-                          {report.comparison.likelyImpact.map((item, index) => (
-                            <div key={`likely-impact-${index}`} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
-                              {item}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                        <p className="text-sm font-medium text-zinc-900">What still limits how you show up</p>
-                        <div className="mt-4 space-y-3">
-                          {report.comparison.resolvedBlockers.length ? (
-                            <div className="rounded-[1.2rem] border border-emerald-100 bg-emerald-50/80 px-4 py-3 text-sm leading-6 text-emerald-700">
-                              Resolved: {report.comparison.resolvedBlockers.join(" · ")}
-                            </div>
-                          ) : null}
-                          {report.comparison.newBlockers.length ? (
-                            <div className="rounded-[1.2rem] border border-rose-100 bg-rose-50/80 px-4 py-3 text-sm leading-6 text-rose-700">
-                              New: {report.comparison.newBlockers.join(" · ")}
-                            </div>
-                          ) : null}
-                          {!report.comparison.newBlockers.length && !report.comparison.resolvedBlockers.length ? (
-                            <div className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
-                              No major blocker movement was detected since the previous saved run.
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Surface>
-            ) : null}
-
             <section className="space-y-6">
               <SectionHeading
                 eyebrow="Visibility snapshot"
@@ -917,6 +753,50 @@ export function DomainDiagnostic() {
             </section>
 
             <section className="space-y-6">
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Access diagnostics"
+                  title="What happened during access"
+                  description="A productized view of what the app could access, what it could not, and whether browser fallback helped."
+                />
+                <div className="mt-6 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+                  <div className="space-y-3">
+                    {report.fetchAttempts.map((attempt) => (
+                      <div key={attempt.url} className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-sm font-medium text-zinc-900">{attempt.url}</p>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${attemptTone(attempt)}`}>
+                            {attempt.ok ? "accessible" : attempt.failure?.type || "failed"}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm leading-6 text-zinc-600">
+                          {attempt.ok ? `Accessible${attempt.finalUrl && attempt.finalUrl !== attempt.url ? `, resolved to ${attempt.finalUrl}` : ""}.` : attempt.failure?.message || "Access failed."}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                      <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">Browser fallback</p>
+                      <p className="mt-2 text-sm leading-6 text-zinc-800">
+                        {report.browserFallback.attempted
+                          ? report.browserFallback.succeeded
+                            ? "Browser fallback recovered usable rendered HTML."
+                            : report.browserFallback.available
+                              ? "Browser fallback was attempted but did not recover enough real site content."
+                              : "Browser fallback is not available in this environment."
+                          : "Browser fallback was not needed for this run."}
+                      </p>
+                    </div>
+                    <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                      <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">Primary limitation</p>
+                      <p className="mt-2 text-sm leading-6 text-zinc-800">{report.primaryFailure?.message || "No major access limitation was detected."}</p>
+                    </div>
+                  </div>
+                </div>
+              </Surface>
+
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Pages analyzed"
