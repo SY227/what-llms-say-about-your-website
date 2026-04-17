@@ -460,8 +460,8 @@ export function DomainDiagnostic() {
                     <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
                       <p className="text-sm font-medium text-zinc-900">Observed changes since last run</p>
                       <div className="mt-4 space-y-3">
-                        {report.comparison.observedChanges.map((item) => (
-                          <div key={item} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
+                        {report.comparison.observedChanges.map((item, index) => (
+                          <div key={`observed-change-${index}`} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
                             {item}
                           </div>
                         ))}
@@ -494,8 +494,8 @@ export function DomainDiagnostic() {
                       <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
                         <p className="text-sm font-medium text-zinc-900">Likely impact on future AI answers</p>
                         <div className="mt-4 space-y-3">
-                          {report.comparison.likelyImpact.map((item) => (
-                            <div key={item} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
+                          {report.comparison.likelyImpact.map((item, index) => (
+                            <div key={`likely-impact-${index}`} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
                               {item}
                             </div>
                           ))}
@@ -597,9 +597,9 @@ export function DomainDiagnostic() {
                       <p className="mt-3 text-sm leading-6 text-zinc-600">{item.why}</p>
                       {item.evidence.length ? (
                         <div className="mt-4 flex flex-wrap gap-2">
-                          {item.evidence.map((evidence) => (
+                          {item.evidence.map((evidence, index) => (
                             <span
-                              key={evidence}
+                              key={`${item.key}-evidence-${index}`}
                               className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
                             >
                               {evidence}
@@ -635,9 +635,9 @@ export function DomainDiagnostic() {
                       <p className="mt-3 text-sm leading-6 text-zinc-600">{field.note}</p>
                       {field.evidence.length ? (
                         <div className="mt-4 flex flex-wrap gap-2">
-                          {field.evidence.map((item) => (
+                          {field.evidence.map((item, index) => (
                             <span
-                              key={item}
+                              key={`${label}-evidence-${index}`}
                               className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
                             >
                               {item}
@@ -657,8 +657,8 @@ export function DomainDiagnostic() {
                   description="These are the current gaps that make likely LLM descriptions less precise."
                 />
                 <div className="mt-6 space-y-3">
-                  {report.interpretation.uncertainties.map((uncertainty) => (
-                    <div key={uncertainty} className="flex items-start gap-3 rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
+                  {report.interpretation.uncertainties.map((uncertainty, index) => (
+                    <div key={`uncertainty-${index}`} className="flex items-start gap-3 rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
                       <AlertCircle className="mt-0.5 h-4 w-4 flex-none text-zinc-400" />
                       <p className="text-sm leading-6 text-zinc-600">{uncertainty}</p>
                     </div>
@@ -688,8 +688,8 @@ export function DomainDiagnostic() {
                       </div>
                       <div className="mt-4 grid gap-3 lg:grid-cols-[1.05fr_0.95fr]">
                         <div className="space-y-2">
-                          {signal.details.map((detail) => (
-                            <div key={detail} className="rounded-[1.15rem] bg-white/90 px-4 py-3 text-sm leading-6 text-zinc-600 ring-1 ring-inset ring-zinc-200">
+                          {signal.details.map((detail, index) => (
+                            <div key={`${signal.key}-detail-${index}`} className="rounded-[1.15rem] bg-white/90 px-4 py-3 text-sm leading-6 text-zinc-600 ring-1 ring-inset ring-zinc-200">
                               {detail}
                             </div>
                           ))}
@@ -759,9 +759,9 @@ export function DomainDiagnostic() {
                 />
                 <div className="mt-6 flex flex-wrap gap-2">
                   {report.evidence.missingSignals.length ? (
-                    report.evidence.missingSignals.map((item) => (
+                    report.evidence.missingSignals.map((item, index) => (
                       <span
-                        key={item}
+                        key={`missing-signal-${index}`}
                         className="inline-flex items-center rounded-full bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 ring-1 ring-inset ring-rose-200"
                       >
                         {item}
@@ -784,8 +784,8 @@ export function DomainDiagnostic() {
                   description="The main issues reducing the likelihood that your business gets surfaced clearly in LLM answers."
                 />
                 <div className="mt-8 space-y-3">
-                  {report.blockers.map((blocker) => (
-                    <div key={blocker} className="flex items-start gap-3 rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
+                  {report.blockers.map((blocker, index) => (
+                    <div key={`blocker-${index}`} className="flex items-start gap-3 rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
                       <AlertCircle className="mt-0.5 h-4 w-4 flex-none text-zinc-400" />
                       <p className="text-sm leading-6 text-zinc-600">{blocker}</p>
                     </div>
@@ -887,8 +887,8 @@ export function DomainDiagnostic() {
 
                 <div className="mt-5 space-y-3">
                   {report.crawlSummary.crawlConstraints.length ? (
-                    report.crawlSummary.crawlConstraints.map((item) => (
-                      <div key={item} className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 text-sm leading-6 text-zinc-600">
+                    report.crawlSummary.crawlConstraints.map((item, index) => (
+                      <div key={`crawl-constraint-${index}`} className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 text-sm leading-6 text-zinc-600">
                         {item}
                       </div>
                     ))
@@ -906,8 +906,8 @@ export function DomainDiagnostic() {
                   Methodology and honesty
                 </div>
                 <div className="mt-6 space-y-3 text-sm leading-6 text-zinc-600">
-                  {report.methodology.map((item) => (
-                    <div key={item} className="flex items-start gap-3 rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
+                  {report.methodology.map((item, index) => (
+                    <div key={`methodology-${index}`} className="flex items-start gap-3 rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-600" />
                       <span>{item}</span>
                     </div>
