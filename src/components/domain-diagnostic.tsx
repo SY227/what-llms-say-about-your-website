@@ -10,7 +10,6 @@ import {
   FileStack,
   Globe,
   Layers3,
-  LoaderCircle,
   MessageSquareQuote,
   RefreshCcw,
   ScanSearch,
@@ -167,9 +166,6 @@ export function DomainDiagnostic() {
   const activeProgressIndex = latestProgressStage ? (STAGE_TO_GROUP_INDEX.get(latestProgressStage) ?? 0) : 0;
   const progressFeed = PROGRESS_GROUPS;
   const progressComplete = latestProgressStage === "complete";
-  const currentStage = progressComplete
-    ? { message: "Report complete." }
-    : progressFeed[activeProgressIndex] ?? { message: "Ready when you are. Run a domain to see live progress here." };
   const recommendationGroups = report
     ? [
         { bucket: "Fix now", items: report.recommendations.fixNow },
@@ -346,14 +342,7 @@ export function DomainDiagnostic() {
                 <p className="mt-2.5 max-w-xl text-sm leading-6 text-zinc-600 sm:text-[0.95rem]">
                   This reflects the real crawl and report pipeline, now condensed into four clearer steps.
                 </p>
-                <div className="mt-4 rounded-[1.35rem] border border-sky-100 bg-sky-50/70 px-4 py-2.5">
-                  <div className="flex items-center gap-2 text-sm font-medium text-sky-700">
-                    <LoaderCircle className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-                    {currentStage?.message || "Ready when you are. Run a domain to see live progress here."}
-                  </div>
-                </div>
-
-                <div className="mt-5 space-y-2.5 rounded-[1.5rem] border border-zinc-200 bg-zinc-50/90 p-3.5 sm:p-4">
+                <div className="mt-4 space-y-2.5 rounded-[1.5rem] border border-zinc-200 bg-zinc-50/90 p-3.5 sm:p-4">
                   {progressFeed.map((event, index) => {
                     const isComplete = latestProgressStage ? index < activeProgressIndex || (progressComplete && index === activeProgressIndex) : false;
                     const isActive = latestProgressStage ? index === activeProgressIndex && !progressComplete : index === 0;
