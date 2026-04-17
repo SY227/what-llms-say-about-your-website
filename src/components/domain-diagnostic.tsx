@@ -379,7 +379,7 @@ export function DomainDiagnostic() {
 
                   <div className="space-y-3 sm:space-y-4">
                     <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-[3.6rem] lg:text-[4rem] lg:leading-[0.98]">
-                      How does your website show up in LLM answers?
+                      What will LLMs say about your website?
                     </h1>
                     <p className="max-w-[38rem] text-base leading-7 text-zinc-600 sm:text-[1.02rem] sm:leading-8">
                       Enter your domain to see whether your business is likely to appear in LLM answers, how it may be described, and what to change to improve visibility.
