@@ -26,17 +26,6 @@ import {
 import type { FetchAttempt, ProgressEvent, SignalScore, VisibilityReport } from "@/lib/types";
 
 const EXAMPLES = ["stripe.com", "notion.so", "linear.app"];
-const HERO_BENEFITS = [
-  "See if you’re likely to show up",
-  "See how AI may describe you",
-  "Understand what helps or hurts",
-  "Get the next best fixes",
-];
-const HERO_CAPABILITIES = [
-  { label: "Likely answers", value: "Included" },
-  { label: "Evidence", value: "Observed live" },
-  { label: "Proof loop", value: "Built in" },
-];
 const DEFAULT_PROGRESS: ProgressEvent[] = [
   { stage: "validating-domain", message: "Checking the domain and resolving the homepage." },
   { stage: "fetching-homepage", message: "Inspecting the core site content." },
@@ -326,65 +315,6 @@ export function DomainDiagnostic() {
                 ) : null}
               </div>
 
-              <div className="rounded-[2rem] border border-zinc-200/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.9)_0%,rgba(247,250,252,0.92)_100%)] p-6 shadow-[0_18px_50px_rgba(15,23,42,0.045)] sm:p-7 xl:p-8">
-                <div className="space-y-8">
-                  <div className="flex items-center gap-2 text-[0.82rem] font-medium text-zinc-600">
-                    <Sparkles className="h-4 w-4 text-sky-600" />
-                    A premium diagnostic, not a generic dashboard
-                  </div>
-
-                  <div className="space-y-6 rounded-[1.75rem] bg-white/68 p-5 ring-1 ring-inset ring-white/85 sm:p-6">
-                    <div className="grid gap-8 lg:grid-cols-[0.88fr_1.12fr] lg:items-start">
-                      <div className="space-y-5">
-                      <div className="space-y-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">Report at a glance</p>
-                        <p className="text-[2.2rem] font-semibold tracking-[-0.04em] text-zinc-950 sm:text-[2.45rem]">Do I show up?</p>
-                        <p className="max-w-md text-[0.98rem] leading-7 text-zinc-600">
-                          A clear verdict on likely LLM visibility, how your business may be described, and the most useful next fixes.
-                        </p>
-                      </div>
-
-                      <div className="grid gap-3 pt-2">
-                        {HERO_CAPABILITIES.map((item) => (
-                          <div key={item.label} className="flex items-center justify-between gap-4 rounded-[1.15rem] bg-white/82 px-4 py-3.5 ring-1 ring-inset ring-zinc-200/70">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100">
-                                <BadgeCheck className="h-4 w-4" />
-                              </div>
-                              <span className="text-sm font-medium text-zinc-800">{item.label}</span>
-                            </div>
-                            <span className="text-sm font-medium text-zinc-500">{item.value}</span>
-                          </div>
-                        ))}
-                      </div>
-                      </div>
-
-                      <div className="space-y-5 pt-1">
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                            <Radar className="h-4 w-4 text-zinc-500" />
-                            What you’ll get
-                          </div>
-                          <p className="max-w-xl text-[1.02rem] leading-7 text-zinc-600">
-                            A calm, inspectable view of whether your business is likely to appear, how it may sound in answers, and what to improve next.
-                          </p>
-                        </div>
-
-                        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                          {HERO_BENEFITS.map((item) => (
-                            <div key={item} className="flex items-start gap-3 rounded-[1.25rem] py-1.5">
-                              <div className="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-full bg-white/88 text-sky-600 ring-1 ring-inset ring-zinc-200/80">
-                                <CheckCircle2 className="h-4 w-4" />
-                              </div>
-                              <p className="max-w-[15rem] text-[0.98rem] leading-7 text-zinc-700">{item}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
           </Surface>
         </section>
