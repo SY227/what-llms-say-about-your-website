@@ -52,6 +52,8 @@ export function createSnapshotRecord(report: VisibilityReport): SnapshotRecord {
       })),
     },
     crawlSummary: report.crawlSummary,
+    crawlStatus: report.crawlStatus,
+    reportKind: report.reportKind,
   };
 }
 
