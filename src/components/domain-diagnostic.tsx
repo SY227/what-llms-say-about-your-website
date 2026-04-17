@@ -279,7 +279,7 @@ export function DomainDiagnostic() {
                 <div className="space-y-6 text-left">
                   <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
                     <Compass className="h-3.5 w-3.5" />
-                    Signal Atlas, LLM answer visibility for businesses
+                    Signal Atlas, an agentic system for LLM answer visibility
                   </div>
 
                   <div className="space-y-3 sm:space-y-4">
@@ -346,7 +346,7 @@ export function DomainDiagnostic() {
               </div>
 
               <div className="flex h-full flex-col rounded-[1.7rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-4 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">In progress</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">Agentic Workflow</p>
                 <h2 className="mt-3 text-[1.65rem] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-[1.95rem]">Estimating how your business may show up</h2>
                 <p className="mt-2.5 max-w-xl text-sm leading-6 text-zinc-600 sm:text-[0.95rem]">
                   This reflects the real crawl and report pipeline, now condensed into four clearer steps.
