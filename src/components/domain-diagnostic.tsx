@@ -397,7 +397,7 @@ export function DomainDiagnostic() {
                             autoComplete="off"
                             value={domain}
                             onChange={(event) => setDomain(event.target.value)}
-                            placeholder="stripe.com"
+                            placeholder="Enter a domain"
                             className="w-full border-0 bg-transparent text-[15px] text-zinc-950 outline-none placeholder:text-zinc-400"
                           />
                         </div>
