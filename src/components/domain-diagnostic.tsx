@@ -527,9 +527,8 @@ export function DomainDiagnostic() {
                 title="What helps or hurts your LLM visibility"
                 description="A compact read on the signals that most affect whether your business is likely to be surfaced and how clearly it may be described."
               />
-              <Surface className="overflow-hidden p-4 sm:p-5">
-                <div className="rounded-[1.6rem] border border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:p-6">
-                  <div className="grid gap-5 lg:grid-cols-[0.88fr_1.12fr] lg:items-start lg:gap-8">
+              <Surface className="overflow-hidden border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:p-6">
+                <div className="grid gap-5 lg:grid-cols-[0.88fr_1.12fr] lg:items-start lg:gap-8">
                     <div className="space-y-4">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
                         {report.reportKind === "blocked" ? "Blocked-site report" : report.reportKind === "limited" ? "Limited-evidence report" : report.reportKind === "partial" ? "Partial report" : report.reportKind === "invalid" ? "Invalid-domain report" : "Top answer"}
@@ -554,13 +553,12 @@ export function DomainDiagnostic() {
                           {report.accessibilityCaveat}
                         </div>
                       ) : null}
-                      <div className="rounded-[1.15rem] border border-white/80 bg-white/80 px-4 py-3">
+                      <div className="rounded-[1.15rem] border border-white/70 bg-white/72 px-4 py-3 backdrop-blur-sm">
                         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">What this means</p>
                         <p className="mt-1.5 text-sm leading-6 text-zinc-700">{report.summary.whatThisMeans}</p>
                       </div>
                     </div>
                   </div>
-                </div>
               </Surface>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {report.snapshot.map((signal) => (
