@@ -18,20 +18,44 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import type { FetchAttempt, ProgressEvent, SignalScore, VisibilityReport } from "@/lib/types";
+import type { FetchAttempt, ProgressEvent, ProgressStage, SignalScore, VisibilityReport } from "@/lib/types";
 
 const EXAMPLES = ["stripe.com", "notion.so", "linear.app"];
-const DEFAULT_PROGRESS: ProgressEvent[] = [
-  { stage: "validating-domain", message: "Checking the domain and resolving the homepage." },
-  { stage: "fetching-homepage", message: "Inspecting the core site content." },
-  { stage: "checking-robots", message: "Checking robots.txt for crawl constraints." },
-  { stage: "checking-sitemap", message: "Finding pages most likely to shape AI answers." },
-  { stage: "discovering-pages", message: "Ranking pricing, FAQ, use-case, and proof pages." },
-  { stage: "crawling-pages", message: "Crawling the pages most likely to influence how your business is described." },
-  { stage: "browser-fallback", message: "Trying browser fallback if lightweight access is blocked or too thin." },
-  { stage: "synthesizing-report", message: "Estimating likely LLM visibility and answer patterns." },
-  { stage: "saving-snapshot", message: "Saving this run so the next rerun can compare likely visibility changes." },
+const PROGRESS_GROUPS: Array<{
+  key: string;
+  title: string;
+  message: string;
+  stages: ProgressStage[];
+}> = [
+  {
+    key: "validate",
+    title: "Validate",
+    message: "Validating domain and resolving the homepage.",
+    stages: ["validating-domain"],
+  },
+  {
+    key: "access",
+    title: "Access",
+    message: "Trying lightweight homepage access with protocol and www fallbacks.",
+    stages: ["fetching-homepage", "browser-fallback"],
+  },
+  {
+    key: "crawl",
+    title: "Crawl",
+    message: "Checking robots, sitemap coverage, and reachable pricing, FAQ, use-case, and proof pages.",
+    stages: ["checking-robots", "checking-sitemap", "discovering-pages", "crawling-pages", "extracting-evidence", "synthesizing-report"],
+  },
+  {
+    key: "compare-save",
+    title: "Compare and save",
+    message: "Checking previous runs, saving this run, and completing the report.",
+    stages: ["loading-history", "saving-snapshot", "complete"],
+  },
 ];
+
+const STAGE_TO_GROUP_INDEX = new Map<ProgressStage, number>(
+  PROGRESS_GROUPS.flatMap((group, index) => group.stages.map((stage) => [stage, index] as const)),
+);
 
 function formatDate(value?: string | null) {
   if (!value) return null;
@@ -139,8 +163,13 @@ export function DomainDiagnostic() {
   const reportRef = useRef<HTMLDivElement | null>(null);
 
   const previousRunAt = useMemo(() => formatDate(report?.comparison?.previousRunAt), [report?.comparison?.previousRunAt]);
-  const progressFeed = progressEvents.length ? progressEvents : DEFAULT_PROGRESS;
-  const currentStage = progressFeed[progressFeed.length - 1];
+  const latestProgressStage = progressEvents.length ? progressEvents[progressEvents.length - 1]?.stage : null;
+  const activeProgressIndex = latestProgressStage ? (STAGE_TO_GROUP_INDEX.get(latestProgressStage) ?? 0) : 0;
+  const progressFeed = PROGRESS_GROUPS;
+  const progressComplete = latestProgressStage === "complete";
+  const currentStage = progressComplete
+    ? { message: "Report complete." }
+    : progressFeed[activeProgressIndex] ?? { message: "Ready when you are. Run a domain to see live progress here." };
   const recommendationGroups = report
     ? [
         { bucket: "Fix now", items: report.recommendations.fixNow },
@@ -239,20 +268,20 @@ export function DomainDiagnostic() {
 
       <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
         <section className="pt-3 sm:pt-5">
-          <Surface className="overflow-hidden px-6 py-8 sm:px-10 sm:py-10 xl:px-16 xl:py-12">
-            <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
-              <div className="flex h-full flex-col rounded-[1.85rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-5 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-6">
-                <div className="space-y-8 text-left">
+          <Surface className="overflow-hidden px-5 py-6 sm:px-8 sm:py-8 xl:px-12 xl:py-10">
+            <div className="grid gap-5 xl:grid-cols-2 xl:items-stretch">
+              <div className="flex h-full flex-col rounded-[1.7rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-4 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-5">
+                <div className="space-y-6 text-left">
                   <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
                     <Compass className="h-3.5 w-3.5" />
                     Signal Atlas, LLM answer visibility for businesses
                   </div>
 
-                  <div className="space-y-3 sm:space-y-5">
-                    <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-5xl lg:text-[4.6rem] lg:leading-[0.99]">
+                  <div className="space-y-3 sm:space-y-4">
+                    <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-[3.6rem] lg:text-[4rem] lg:leading-[0.98]">
                       Do you show up in LLM answers?
                     </h1>
-                    <p className="max-w-[42rem] text-[1.02rem] leading-8 text-zinc-600 sm:text-[1.12rem] sm:leading-[2.05rem]">
+                    <p className="max-w-[38rem] text-base leading-7 text-zinc-600 sm:text-[1.02rem] sm:leading-8">
                       Enter your domain to see whether your business is likely to appear in LLM answers, how it may be described, and what to change to improve visibility.
                     </p>
                   </div>
@@ -297,7 +326,7 @@ export function DomainDiagnostic() {
                       ))}
                     </div>
 
-                    <p className="max-w-3xl text-sm leading-7 text-zinc-500">
+                    <p className="max-w-3xl text-sm leading-6 text-zinc-500">
                       Uses accessible public-web evidence to estimate likely LLM answer visibility. It does not claim direct reads from closed AI platforms.
                     </p>
                   </form>
@@ -311,31 +340,31 @@ export function DomainDiagnostic() {
                 </div>
               </div>
 
-              <div className="flex h-full flex-col rounded-[1.85rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-5 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-6">
+              <div className="flex h-full flex-col rounded-[1.7rem] border border-zinc-200/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,249,252,0.98)_100%)] p-4 shadow-[0_18px_48px_rgba(15,23,42,0.045)] sm:p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">In progress</p>
-                <h2 className="mt-3 text-[1.85rem] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-[2.2rem]">Estimating how your business may show up</h2>
-                <p className="mt-3 max-w-xl text-sm leading-7 text-zinc-600 sm:text-base">
-                  This reflects the real crawl and report pipeline, not a fake staged animation.
+                <h2 className="mt-3 text-[1.65rem] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-[1.95rem]">Estimating how your business may show up</h2>
+                <p className="mt-2.5 max-w-xl text-sm leading-6 text-zinc-600 sm:text-[0.95rem]">
+                  This reflects the real crawl and report pipeline, now condensed into four clearer steps.
                 </p>
-                <div className="mt-5 rounded-[1.5rem] border border-sky-100 bg-sky-50/70 px-4 py-3">
+                <div className="mt-4 rounded-[1.35rem] border border-sky-100 bg-sky-50/70 px-4 py-2.5">
                   <div className="flex items-center gap-2 text-sm font-medium text-sky-700">
                     <LoaderCircle className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
                     {currentStage?.message || "Ready when you are. Run a domain to see live progress here."}
                   </div>
                 </div>
 
-                <div className="mt-6 space-y-3 rounded-[1.8rem] border border-zinc-200 bg-zinc-50/90 p-4 sm:p-5">
+                <div className="mt-5 space-y-2.5 rounded-[1.5rem] border border-zinc-200 bg-zinc-50/90 p-3.5 sm:p-4">
                   {progressFeed.map((event, index) => {
-                    const isComplete = loading ? index < progressFeed.length - 1 : false;
-                    const isActive = loading ? index === progressFeed.length - 1 : index === 0;
+                    const isComplete = latestProgressStage ? index < activeProgressIndex || (progressComplete && index === activeProgressIndex) : false;
+                    const isActive = latestProgressStage ? index === activeProgressIndex && !progressComplete : index === 0;
                     return (
                       <div
-                        key={`${event.stage}-${index}`}
-                        className={`rounded-[1.35rem] px-4 py-3 transition ${isActive ? "bg-white ring-1 ring-inset ring-sky-200 shadow-sm" : "bg-white/70"}`}
+                        key={`${event.key}-${index}`}
+                        className={`rounded-[1.2rem] px-3.5 py-2.5 transition ${isActive ? "bg-white ring-1 ring-inset ring-sky-200 shadow-sm" : "bg-white/70"}`}
                       >
                         <div className="flex items-start gap-3">
                           <div
-                            className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
+                            className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium ${
                               isActive
                                 ? "bg-sky-600 text-white"
                                 : isComplete
@@ -343,11 +372,11 @@ export function DomainDiagnostic() {
                                   : "bg-zinc-200 text-zinc-500"
                             }`}
                           >
-                            {isComplete && !isActive ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
+                            {isComplete ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-zinc-900">{event.message}</p>
-                            <p className="mt-1 text-xs text-zinc-500">{event.stage.replace(/-/g, " ")}</p>
+                            <p className="mt-1 text-xs uppercase tracking-[0.18em] text-zinc-500">{event.title}</p>
                           </div>
                         </div>
                       </div>
