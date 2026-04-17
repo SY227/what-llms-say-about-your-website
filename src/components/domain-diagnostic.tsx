@@ -26,6 +26,17 @@ import {
 import type { FetchAttempt, ProgressEvent, SignalScore, VisibilityReport } from "@/lib/types";
 
 const EXAMPLES = ["stripe.com", "notion.so", "linear.app"];
+const HERO_BENEFITS = [
+  "See if you’re likely to show up",
+  "See how AI may describe you",
+  "Understand what helps or hurts",
+  "Get the next best fixes",
+];
+const HERO_CAPABILITIES = [
+  { label: "Likely answers", value: "Included" },
+  { label: "Evidence", value: "Observed live" },
+  { label: "Proof loop", value: "Built in" },
+];
 const DEFAULT_PROGRESS: ProgressEvent[] = [
   { stage: "validating-domain", message: "Checking the domain and resolving the homepage." },
   { stage: "fetching-homepage", message: "Inspecting the core site content." },
@@ -243,26 +254,26 @@ export function DomainDiagnostic() {
       <div className="absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.10),_rgba(255,255,255,0)_56%)]" />
       <div className="absolute left-1/2 top-0 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,_rgba(255,255,255,0.9),_rgba(255,255,255,0))] blur-3xl" />
 
-      <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-9">
+      <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
         <section className="pt-2 sm:pt-4">
-          <Surface className="overflow-hidden px-6 py-8 sm:px-8 sm:py-10 xl:px-12 xl:py-12">
-            <div className="grid gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:items-end">
-              <div className="max-w-3xl space-y-8">
+          <Surface className="overflow-hidden px-6 py-8 sm:px-8 sm:py-10 xl:px-12 xl:py-14">
+            <div className="grid gap-12 xl:grid-cols-[1.06fr_0.94fr] xl:items-center">
+              <div className="max-w-3xl space-y-9">
                 <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
                   <Compass className="h-3.5 w-3.5" />
                   Signal Atlas, LLM answer visibility for businesses
                 </div>
 
-                <div className="space-y-4 sm:space-y-5">
-                  <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.05em] text-zinc-950 sm:text-5xl lg:text-[4.25rem] lg:leading-[1.02]">
+                <div className="space-y-4 sm:space-y-6">
+                  <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-5xl lg:text-[4.35rem] lg:leading-[1.01]">
                     Do you show up in LLM answers?
                   </h1>
-                  <p className="max-w-2xl text-base leading-8 text-zinc-600 sm:text-[1.08rem]">
+                  <p className="max-w-[41rem] text-base leading-8 text-zinc-600 sm:text-[1.08rem] sm:leading-[2rem]">
                     Enter your domain to see whether your business is likely to appear in LLM answers, how it may be described, and what to change to improve visibility.
                   </p>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="rounded-[1.8rem] border border-zinc-200 bg-white p-2.5 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.3rem] px-4 py-3.5 text-zinc-500">
@@ -315,48 +326,61 @@ export function DomainDiagnostic() {
                 ) : null}
               </div>
 
-              <div className="rounded-[1.7rem] border border-zinc-200/80 bg-[linear-gradient(180deg,#fbfdff_0%,#f6f9fc_100%)] p-6">
-                <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-                  <div className="rounded-[1.45rem] border border-white/80 bg-white/85 p-5 shadow-[0_10px_25px_rgba(59,130,246,0.06)]">
-                    <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                      <Sparkles className="h-4 w-4 text-sky-600" />
-                      Report at a glance
-                    </div>
-                    <p className="mt-4 text-2xl font-semibold tracking-tight text-zinc-950">Do I show up?</p>
-                    <p className="mt-2 text-sm leading-6 text-zinc-600">
-                      A clear verdict, likely answer patterns, evidence, and focused fixes.
-                    </p>
-                    <div className="mt-5 grid gap-2.5 text-sm text-zinc-700">
-                      {[
-                        ["Likely answers", "Included"],
-                        ["Evidence", "Live"],
-                        ["Proof loop", "Built in"],
-                      ].map(([label, value]) => (
-                        <div key={label} className="flex items-center justify-between rounded-[1rem] bg-zinc-50 px-3 py-2.5 ring-1 ring-inset ring-zinc-200/80">
-                          <span>{label}</span>
-                          <span className="font-medium text-zinc-900">{value}</span>
-                        </div>
-                      ))}
-                    </div>
+              <div className="rounded-[2rem] border border-zinc-200/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.9)_0%,rgba(247,250,252,0.92)_100%)] p-6 shadow-[0_18px_50px_rgba(15,23,42,0.045)] sm:p-7 xl:p-8">
+                <div className="space-y-8">
+                  <div className="flex items-center gap-2 text-[0.82rem] font-medium text-zinc-600">
+                    <Sparkles className="h-4 w-4 text-sky-600" />
+                    A premium diagnostic, not a generic dashboard
                   </div>
 
-                  <div>
-                    <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                      <Radar className="h-4 w-4" />
-                      What you’ll get
-                    </div>
-                    <div className="mt-4 grid gap-3 text-sm text-zinc-600 sm:grid-cols-2">
-                      {[
-                        "See if you’re likely to show up",
-                        "See how AI may describe you",
-                        "Understand what helps or hurts",
-                        "Get the next best fixes",
-                      ].map((item) => (
-                        <div key={item} className="flex items-start gap-2 rounded-[1.1rem] bg-white/75 px-3 py-3 ring-1 ring-inset ring-white/80">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-500" />
-                          <span>{item}</span>
+                  <div className="space-y-6 rounded-[1.75rem] bg-white/68 p-5 ring-1 ring-inset ring-white/85 sm:p-6">
+                    <div className="grid gap-8 lg:grid-cols-[0.88fr_1.12fr] lg:items-start">
+                      <div className="space-y-5">
+                      <div className="space-y-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">Report at a glance</p>
+                        <p className="text-[2.2rem] font-semibold tracking-[-0.04em] text-zinc-950 sm:text-[2.45rem]">Do I show up?</p>
+                        <p className="max-w-md text-[0.98rem] leading-7 text-zinc-600">
+                          A clear verdict on likely LLM visibility, how your business may be described, and the most useful next fixes.
+                        </p>
+                      </div>
+
+                      <div className="grid gap-3 pt-2">
+                        {HERO_CAPABILITIES.map((item) => (
+                          <div key={item.label} className="flex items-center justify-between gap-4 rounded-[1.15rem] bg-white/82 px-4 py-3.5 ring-1 ring-inset ring-zinc-200/70">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100">
+                                <BadgeCheck className="h-4 w-4" />
+                              </div>
+                              <span className="text-sm font-medium text-zinc-800">{item.label}</span>
+                            </div>
+                            <span className="text-sm font-medium text-zinc-500">{item.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                      </div>
+
+                      <div className="space-y-5 pt-1">
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                            <Radar className="h-4 w-4 text-zinc-500" />
+                            What you’ll get
+                          </div>
+                          <p className="max-w-xl text-[1.02rem] leading-7 text-zinc-600">
+                            A calm, inspectable view of whether your business is likely to appear, how it may sound in answers, and what to improve next.
+                          </p>
                         </div>
-                      ))}
+
+                        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                          {HERO_BENEFITS.map((item) => (
+                            <div key={item} className="flex items-start gap-3 rounded-[1.25rem] py-1.5">
+                              <div className="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-full bg-white/88 text-sky-600 ring-1 ring-inset ring-zinc-200/80">
+                                <CheckCircle2 className="h-4 w-4" />
+                              </div>
+                              <p className="max-w-[15rem] text-[0.98rem] leading-7 text-zinc-700">{item}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
