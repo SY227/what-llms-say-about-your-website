@@ -128,19 +128,6 @@ function confidenceTone(confidence: string) {
   return "bg-rose-50 text-rose-700 ring-rose-200";
 }
 
-function compactText(value: string, maxLength: number) {
-  const trimmed = value.replace(/\s+/g, " ").trim();
-  if (trimmed.length <= maxLength) return trimmed;
-
-  const sliced = trimmed.slice(0, maxLength);
-  const breakpoint = Math.max(sliced.lastIndexOf(". "), sliced.lastIndexOf("; "), sliced.lastIndexOf(", "), sliced.lastIndexOf(" "));
-  return `${sliced.slice(0, breakpoint > maxLength * 0.6 ? breakpoint : maxLength).trim()}…`;
-}
-
-function compactEvidence(items: string[], maxItems = 2, maxLength = 48) {
-  return items.slice(0, maxItems).map((item) => compactText(item, maxLength));
-}
-
 function SectionHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   return (
     <div className="space-y-2">
@@ -510,37 +497,34 @@ export function DomainDiagnostic() {
                   title="Likely answer patterns"
                   description={report.reportKind === "blocked" ? "These stay intentionally conservative because the site blocked enough access that deeper answer simulation would be misleading." : report.reportKind === "limited" || report.reportKind === "partial" ? "These are inferred from incomplete public evidence, so confidence is lower than a full report." : "These are inferred sample answer patterns based on the accessible site content. They are not direct captures from closed LLM platforms."}
                 />
-                <div className="mt-8 grid gap-4 md:grid-cols-2">
-                  {report.likelyAnswers.map((item) => {
-                    const evidence = compactEvidence(item.evidence);
-                    return (
-                      <div key={item.key} className="flex h-full flex-col rounded-[1.45rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                            <MessageSquareQuote className="h-4 w-4 text-sky-600" />
-                            {item.label}
-                          </div>
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(item.confidence)}`}>
-                            {item.confidence}
-                          </span>
+                <div className="mt-8 grid gap-4">
+                  {report.likelyAnswers.map((item) => (
+                    <div key={item.key} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                          <MessageSquareQuote className="h-4 w-4 text-sky-600" />
+                          {item.label}
                         </div>
-                        <p className="mt-3 text-[1.02rem] font-medium leading-7 text-zinc-950">{compactText(item.answer, 150)}</p>
-                        <p className="mt-2.5 text-sm leading-6 text-zinc-600">{compactText(item.why, 88)}</p>
-                        {evidence.length ? (
-                          <div className="mt-4 flex flex-wrap gap-2 pt-1">
-                            {evidence.map((evidenceItem, index) => (
-                              <span
-                                key={`${item.key}-evidence-${index}`}
-                                className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
-                              >
-                                {evidenceItem}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(item.confidence)}`}>
+                          {item.confidence}
+                        </span>
                       </div>
-                    );
-                  })}
+                      <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{item.answer}</p>
+                      <p className="mt-3 text-sm leading-6 text-zinc-600">{item.why}</p>
+                      {item.evidence.length ? (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {item.evidence.map((evidence, index) => (
+                            <span
+                              key={`${item.key}-evidence-${index}`}
+                              className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
+                            >
+                              {evidence}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
                 </div>
               </Surface>
 
@@ -550,38 +534,35 @@ export function DomainDiagnostic() {
                   title="What an LLM may infer from your site"
                   description={report.interpretation.confidenceSummary}
                 />
-                <div className="mt-8 grid gap-4 md:grid-cols-2">
+                <div className="mt-8 grid gap-4">
                   {[
                     { label: "What the business likely is", field: report.interpretation.company },
                     { label: "Who it likely serves", field: report.interpretation.audience },
                     { label: "What it likely does", field: report.interpretation.offering },
-                  ].map(({ label, field }) => {
-                    const evidence = compactEvidence(field.evidence);
-                    return (
-                      <div key={label} className="flex h-full flex-col rounded-[1.45rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-sm font-medium text-zinc-700">{label}</p>
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(field.confidence)}`}>
-                            {field.confidence}
-                          </span>
-                        </div>
-                        <p className="mt-3 text-[1.02rem] font-medium leading-7 text-zinc-950">{compactText(field.value, 136)}</p>
-                        <p className="mt-2.5 text-sm leading-6 text-zinc-600">{compactText(field.note, 88)}</p>
-                        {evidence.length ? (
-                          <div className="mt-4 flex flex-wrap gap-2 pt-1">
-                            {evidence.map((item, index) => (
-                              <span
-                                key={`${label}-evidence-${index}`}
-                                className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
-                              >
-                                {item}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
+                  ].map(({ label, field }) => (
+                    <div key={label} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm font-medium text-zinc-700">{label}</p>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(field.confidence)}`}>
+                          {field.confidence}
+                        </span>
                       </div>
-                    );
-                  })}
+                      <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{field.value}</p>
+                      <p className="mt-3 text-sm leading-6 text-zinc-600">{field.note}</p>
+                      {field.evidence.length ? (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {field.evidence.map((item, index) => (
+                            <span
+                              key={`${label}-evidence-${index}`}
+                              className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
+                            >
+                              {item}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
                 </div>
               </Surface>
 
