@@ -92,6 +92,36 @@ function scoreTone(score: number) {
   };
 }
 
+function topAnswerTone(score: number) {
+  if (score >= 75) {
+    return {
+      score: "text-emerald-700",
+      status: "text-emerald-700",
+      verdict: "text-emerald-950/95",
+      accent: "bg-emerald-400/75",
+      scoreGlow: "bg-emerald-100/70",
+    };
+  }
+
+  if (score >= 55) {
+    return {
+      score: "text-amber-700",
+      status: "text-amber-700",
+      verdict: "text-amber-950/95",
+      accent: "bg-amber-400/75",
+      scoreGlow: "bg-amber-100/70",
+    };
+  }
+
+  return {
+    score: "text-rose-700",
+    status: "text-rose-700",
+    verdict: "text-rose-950/95",
+    accent: "bg-rose-400/75",
+    scoreGlow: "bg-rose-100/70",
+  };
+}
+
 function confidenceTone(confidence: string) {
   if (confidence === "High") return "bg-emerald-50 text-emerald-700 ring-emerald-200";
   if (confidence === "Medium") return "bg-amber-50 text-amber-700 ring-amber-200";
@@ -175,6 +205,7 @@ export function DomainDiagnostic() {
   const progressFeed = PROGRESS_GROUPS;
   const progressComplete = latestProgressStage === "complete";
   const runningDots = ".".repeat(dotCount);
+  const answerTone = report ? topAnswerTone(report.summary.score) : null;
   const recommendationGroups = report
     ? [
         { bucket: "Fix now", items: report.recommendations.fixNow },
@@ -415,23 +446,28 @@ export function DomainDiagnostic() {
                 description="A compact read on the signals that most affect whether your business is likely to be surfaced and how clearly it may be described."
               />
               <Surface className="overflow-hidden border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:p-6">
-                <div className="grid gap-5 lg:grid-cols-[1.08fr_0.92fr] lg:items-start lg:gap-2">
-                    <div className="space-y-4">
+                <div className="grid gap-4 lg:grid-cols-[minmax(220px,0.62fr)_minmax(0,1.38fr)] lg:items-start lg:gap-x-0">
+                    <div className="space-y-4 lg:pr-1">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
                         {report.reportKind === "blocked" ? "Blocked-site report" : report.reportKind === "limited" ? "Limited-evidence report" : report.reportKind === "partial" ? "Partial report" : report.reportKind === "invalid" ? "Invalid-domain report" : "Top answer"}
                       </p>
-                      <div className="flex items-end gap-4">
-                        <p className="text-6xl font-semibold tracking-[-0.06em] text-zinc-950 sm:text-7xl">{report.summary.score}</p>
-                        <p className="pb-2.5 text-sm text-zinc-500">
+                      <div className="flex items-end gap-3">
+                        <div className={`rounded-[1.4rem] px-3 py-2 ${answerTone?.scoreGlow}`}>
+                          <p className={`text-6xl font-semibold tracking-[-0.06em] sm:text-7xl ${answerTone?.score}`}>{report.summary.score}</p>
+                        </div>
+                        <p className={`pb-2.5 text-sm font-medium ${answerTone?.status}`}>
                           {report.reportKind === "full" ? "likely LLM visibility" : report.reportKind === "partial" ? "partial visibility report" : report.reportKind === "limited" ? "limited-confidence visibility" : report.reportKind === "blocked" ? "access-limited run" : "input check"}
                         </p>
                       </div>
                     </div>
 
-                    <div className="space-y-3 lg:-ml-10 lg:pt-1">
-                      <p className="max-w-3xl text-[1.28rem] font-medium leading-8 text-zinc-950 sm:text-[1.45rem] sm:leading-9">
-                        {report.summary.verdict}
-                      </p>
+                    <div className="space-y-3 lg:-ml-14 lg:pt-1">
+                      <div className="flex items-start gap-3">
+                        <div className={`mt-1.5 h-10 w-1 rounded-full ${answerTone?.accent}`} />
+                        <p className={`max-w-3xl text-[1.28rem] font-medium leading-8 sm:text-[1.45rem] sm:leading-9 ${answerTone?.verdict}`}>
+                          {report.summary.verdict}
+                        </p>
+                      </div>
                       <p className="max-w-3xl text-sm leading-6 text-zinc-600 sm:text-[0.98rem]">
                         {report.summary.explanation}
                       </p>
