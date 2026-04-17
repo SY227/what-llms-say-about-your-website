@@ -243,16 +243,16 @@ export function DomainDiagnostic() {
       <div className="absolute left-1/2 top-0 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,_rgba(255,255,255,0.9),_rgba(255,255,255,0))] blur-3xl" />
 
       <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-16 px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
-        <section className="pt-3 sm:pt-6">
-          <Surface className="overflow-hidden px-6 py-10 sm:px-10 sm:py-12 xl:px-16 xl:py-16">
+        <section className="pt-3 sm:pt-5">
+          <Surface className="overflow-hidden px-6 py-8 sm:px-10 sm:py-10 xl:px-16 xl:py-12">
             <div className="mx-auto max-w-[52rem]">
-              <div className="space-y-10 text-left">
+              <div className="space-y-8 text-left">
                 <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
                   <Compass className="h-3.5 w-3.5" />
                   Signal Atlas, LLM answer visibility for businesses
                 </div>
 
-                <div className="space-y-4 sm:space-y-6">
+                <div className="space-y-3 sm:space-y-5">
                   <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.055em] text-zinc-950 sm:text-5xl lg:text-[4.6rem] lg:leading-[0.99]">
                     Do you show up in LLM answers?
                   </h1>
@@ -261,7 +261,7 @@ export function DomainDiagnostic() {
                   </p>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-5">
+                <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="rounded-[1.9rem] border border-zinc-200/90 bg-white p-2.5 shadow-[0_18px_46px_rgba(15,23,42,0.055)]">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.3rem] px-4 py-3.5 text-zinc-500">
