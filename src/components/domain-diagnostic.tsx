@@ -567,7 +567,7 @@ export function DomainDiagnostic() {
               </div>
             </section>
 
-            <section className="grid gap-6 xl:grid-cols-[1.02fr_0.98fr]">
+            <section className="space-y-6">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="How you may show up"
@@ -605,61 +605,59 @@ export function DomainDiagnostic() {
                 </div>
               </Surface>
 
-              <div className="space-y-6">
-                <Surface className="p-6 sm:p-8">
-                  <SectionHeading
-                    eyebrow="How you may be described"
-                    title="What an LLM may infer from your site"
-                    description={report.interpretation.confidenceSummary}
-                  />
-                  <div className="mt-8 grid gap-4">
-                    {[
-                      { label: "What the business likely is", field: report.interpretation.company },
-                      { label: "Who it likely serves", field: report.interpretation.audience },
-                      { label: "What it likely does", field: report.interpretation.offering },
-                    ].map(({ label, field }) => (
-                      <div key={label} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-sm font-medium text-zinc-700">{label}</p>
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(field.confidence)}`}>
-                            {field.confidence}
-                          </span>
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="How you may be described"
+                  title="What an LLM may infer from your site"
+                  description={report.interpretation.confidenceSummary}
+                />
+                <div className="mt-8 grid gap-4">
+                  {[
+                    { label: "What the business likely is", field: report.interpretation.company },
+                    { label: "Who it likely serves", field: report.interpretation.audience },
+                    { label: "What it likely does", field: report.interpretation.offering },
+                  ].map(({ label, field }) => (
+                    <div key={label} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm font-medium text-zinc-700">{label}</p>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(field.confidence)}`}>
+                          {field.confidence}
+                        </span>
+                      </div>
+                      <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{field.value}</p>
+                      <p className="mt-3 text-sm leading-6 text-zinc-600">{field.note}</p>
+                      {field.evidence.length ? (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {field.evidence.map((item) => (
+                            <span
+                              key={item}
+                              className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
+                            >
+                              {item}
+                            </span>
+                          ))}
                         </div>
-                        <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{field.value}</p>
-                        <p className="mt-3 text-sm leading-6 text-zinc-600">{field.note}</p>
-                        {field.evidence.length ? (
-                          <div className="mt-4 flex flex-wrap gap-2">
-                            {field.evidence.map((item) => (
-                              <span
-                                key={item}
-                                className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
-                              >
-                                {item}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    ))}
-                  </div>
-                </Surface>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </Surface>
 
-                <Surface className="p-6 sm:p-8">
-                  <SectionHeading
-                    eyebrow="Uncertainty"
-                    title="Where the site still leaves room for vague answers"
-                    description="These are the current gaps that make likely LLM descriptions less precise."
-                  />
-                  <div className="mt-6 space-y-3">
-                    {report.interpretation.uncertainties.map((uncertainty) => (
-                      <div key={uncertainty} className="flex items-start gap-3 rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
-                        <AlertCircle className="mt-0.5 h-4 w-4 flex-none text-zinc-400" />
-                        <p className="text-sm leading-6 text-zinc-600">{uncertainty}</p>
-                      </div>
-                    ))}
-                  </div>
-                </Surface>
-              </div>
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Uncertainty"
+                  title="Where the site still leaves room for vague answers"
+                  description="These are the current gaps that make likely LLM descriptions less precise."
+                />
+                <div className="mt-6 space-y-3">
+                  {report.interpretation.uncertainties.map((uncertainty) => (
+                    <div key={uncertainty} className="flex items-start gap-3 rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
+                      <AlertCircle className="mt-0.5 h-4 w-4 flex-none text-zinc-400" />
+                      <p className="text-sm leading-6 text-zinc-600">{uncertainty}</p>
+                    </div>
+                  ))}
+                </div>
+              </Surface>
             </section>
 
             <section className="grid gap-6 xl:grid-cols-[1.06fr_0.94fr]">
