@@ -3,6 +3,22 @@ export type Confidence = "High" | "Medium" | "Low";
 export type SignalPresence = "present" | "mixed" | "absent";
 export type CrawlResourceStatus = "found" | "not_found" | "blocked" | "unknown";
 export type AnalysisMode = "gemini" | "fallback";
+export type CrawlStatus = "success" | "partial" | "blocked" | "inaccessible" | "invalid_input";
+export type ReportKind = "full" | "partial" | "blocked" | "limited" | "invalid";
+export type ReportMode = "normal_report" | "partial_report" | "blocked_site_report" | "limited_evidence_report" | "invalid_domain_report";
+export type FetchFailureType =
+  | "blocked_403"
+  | "unauthorized_401"
+  | "rate_limited_429"
+  | "not_found_404"
+  | "timeout"
+  | "redirect_loop"
+  | "dns_failure"
+  | "tls_failure"
+  | "connection_failure"
+  | "empty_html"
+  | "js_heavy_or_thin_html"
+  | "unknown_fetch_error";
 export type ProgressStage =
   | "validating-domain"
   | "fetching-homepage"
@@ -11,6 +27,7 @@ export type ProgressStage =
   | "discovering-pages"
   | "crawling-pages"
   | "extracting-evidence"
+  | "browser-fallback"
   | "synthesizing-report"
   | "loading-history"
   | "saving-snapshot"
@@ -102,6 +119,37 @@ export interface PageDigest {
   jsonLdCount: number;
 }
 
+export interface FetchFailure {
+  type: FetchFailureType;
+  message: string;
+  statusCode?: number | null;
+  retryable: boolean;
+  browserFallbackMayHelp: boolean;
+  partialReportingPossible: boolean;
+}
+
+export interface BrowserFallbackState {
+  attempted: boolean;
+  available: boolean;
+  succeeded: boolean;
+  html?: string | null;
+  finalUrl?: string | null;
+  notes: string[];
+  failure?: FetchFailure | null;
+}
+
+export interface FetchAttempt {
+  url: string;
+  ok: boolean;
+  finalUrl?: string | null;
+  statusCode?: number | null;
+  contentType?: string | null;
+  failure?: FetchFailure;
+  notes?: string[];
+}
+
+export type BrowserFallbackResult = BrowserFallbackState;
+
 export interface CrawlFacts {
   totalWords: number;
   pagesWithPricingLanguage: number;
@@ -156,12 +204,18 @@ export interface CrawlSummary {
 export interface CrawlResult {
   input: string;
   domain: string;
-  origin: string;
-  homepageUrl: string;
+  origin: string | null;
+  homepageUrl: string | null;
+  status: CrawlStatus;
   pages: PageDigest[];
   facts: CrawlFacts;
   summary: CrawlSummary;
   notes: string[];
+  attemptedHomepageCandidates: string[];
+  fetchAttempts: FetchAttempt[];
+  primaryFailure: FetchFailure | null;
+  browserFallback: BrowserFallbackResult;
+  nextBestMode: ReportMode;
 }
 
 export interface EvidenceObservation {
@@ -218,7 +272,11 @@ export interface ComparisonSummary {
 export interface VisibilityReport {
   domain: string;
   analyzedAt: string;
+  reportKind: ReportKind;
   sourceNote: string;
+  sourceNoteTitle?: string;
+  accessibilityCaveat?: string;
+  reportMode?: ReportMode;
   summary: {
     score: number;
     verdict: string;
@@ -249,6 +307,10 @@ export interface VisibilityReport {
     pageType: string;
   }>;
   crawlSummary: CrawlSummary;
+  crawlStatus: CrawlStatus;
+  fetchAttempts: FetchAttempt[];
+  primaryFailure: FetchFailure | null;
+  browserFallback: BrowserFallbackResult;
   methodology: string[];
   analysisMode: AnalysisMode;
   comparison?: ComparisonSummary | null;
@@ -272,6 +334,8 @@ export interface SnapshotRecord {
     }>;
   };
   crawlSummary: CrawlSummary;
+  crawlStatus: CrawlStatus;
+  reportKind: ReportKind;
 }
 
 export interface ProgressEvent {

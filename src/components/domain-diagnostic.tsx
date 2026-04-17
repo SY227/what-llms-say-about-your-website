@@ -23,7 +23,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import type { ProgressEvent, SignalScore, VisibilityReport } from "@/lib/types";
+import type { FetchAttempt, ProgressEvent, SignalScore, VisibilityReport } from "@/lib/types";
 
 const EXAMPLES = ["stripe.com", "notion.so", "linear.app"];
 const DEFAULT_PROGRESS: ProgressEvent[] = [
@@ -33,6 +33,7 @@ const DEFAULT_PROGRESS: ProgressEvent[] = [
   { stage: "checking-sitemap", message: "Finding pages most likely to shape AI answers." },
   { stage: "discovering-pages", message: "Ranking pricing, FAQ, use-case, and proof pages." },
   { stage: "crawling-pages", message: "Crawling the pages most likely to influence how your business is described." },
+  { stage: "browser-fallback", message: "Trying browser fallback if lightweight access is blocked or too thin." },
   { stage: "synthesizing-report", message: "Estimating likely LLM visibility and answer patterns." },
   { stage: "saving-snapshot", message: "Saving this run so the next rerun can compare likely visibility changes." },
 ];
@@ -104,6 +105,14 @@ function Surface({ children, className = "" }: { children: React.ReactNode; clas
       {children}
     </div>
   );
+}
+
+function attemptTone(attempt: FetchAttempt) {
+  if (attempt.ok) return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+  if (attempt.failure?.type === "blocked_403" || attempt.failure?.type === "rate_limited_429") {
+    return "bg-amber-50 text-amber-700 ring-amber-200";
+  }
+  return "bg-rose-50 text-rose-700 ring-rose-200";
 }
 
 function SnapshotCard({ signal }: { signal: SignalScore }) {
@@ -306,52 +315,48 @@ export function DomainDiagnostic() {
                 ) : null}
               </div>
 
-              <div className="grid gap-4 xl:grid-cols-2">
-                <div className="rounded-[1.7rem] border border-zinc-200/80 bg-zinc-50/90 p-5">
-                  <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                    <Radar className="h-4 w-4" />
-                    What you’ll learn
-                  </div>
-                  <div className="mt-4 grid gap-3 text-sm text-zinc-600">
-                    {[
-                      "Whether your business is likely to show up in LLM answers",
-                      "How your business may be described from public-web evidence",
-                      "Why you may be included, described vaguely, or skipped",
-                      "What to improve next to increase visibility and clarity",
-                    ].map((item) => (
-                      <div key={item} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-500" />
-                        <span>{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-[1.7rem] border border-sky-100 bg-[linear-gradient(180deg,#f9fcff_0%,#eef6ff_100%)] p-5">
-                  <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                    <Sparkles className="h-4 w-4 text-sky-600" />
-                    What the report returns
-                  </div>
-                  <div className="mt-5 space-y-4">
-                    <div>
-                      <p className="text-4xl font-semibold tracking-tight text-zinc-950">Do I show up?</p>
-                      <p className="mt-2 max-w-xs text-sm leading-6 text-zinc-600">
-                        A plain-English visibility verdict, likely answer patterns, evidence, and focused improvements.
-                      </p>
+              <div className="rounded-[1.7rem] border border-zinc-200/80 bg-[linear-gradient(180deg,#fbfdff_0%,#f6f9fc_100%)] p-6">
+                <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
+                  <div className="rounded-[1.45rem] border border-white/80 bg-white/85 p-5 shadow-[0_10px_25px_rgba(59,130,246,0.06)]">
+                    <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                      <Sparkles className="h-4 w-4 text-sky-600" />
+                      Report at a glance
                     </div>
-                    <div className="grid gap-3 rounded-[1.35rem] border border-white/80 bg-white/80 p-4 text-sm text-zinc-700 shadow-[0_10px_25px_rgba(59,130,246,0.07)]">
-                      <div className="flex items-center justify-between">
-                        <span>Likely answer outputs</span>
-                        <span>Included</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span>Supporting evidence</span>
-                        <span>Live</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span>Proof-loop comparison</span>
-                        <span>Built in</span>
-                      </div>
+                    <p className="mt-4 text-2xl font-semibold tracking-tight text-zinc-950">Do I show up?</p>
+                    <p className="mt-2 text-sm leading-6 text-zinc-600">
+                      A clear verdict, likely answer patterns, evidence, and focused fixes.
+                    </p>
+                    <div className="mt-5 grid gap-2.5 text-sm text-zinc-700">
+                      {[
+                        ["Likely answers", "Included"],
+                        ["Evidence", "Live"],
+                        ["Proof loop", "Built in"],
+                      ].map(([label, value]) => (
+                        <div key={label} className="flex items-center justify-between rounded-[1rem] bg-zinc-50 px-3 py-2.5 ring-1 ring-inset ring-zinc-200/80">
+                          <span>{label}</span>
+                          <span className="font-medium text-zinc-900">{value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                      <Radar className="h-4 w-4" />
+                      What you’ll get
+                    </div>
+                    <div className="mt-4 grid gap-3 text-sm text-zinc-600 sm:grid-cols-2">
+                      {[
+                        "See if you’re likely to show up",
+                        "See how AI may describe you",
+                        "Understand what helps or hurts",
+                        "Get the next best fixes",
+                      ].map((item) => (
+                        <div key={item} className="flex items-start gap-2 rounded-[1.1rem] bg-white/75 px-3 py-3 ring-1 ring-inset ring-white/80">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-500" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -418,13 +423,22 @@ export function DomainDiagnostic() {
             <Surface className="overflow-hidden p-6 sm:p-8">
               <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr] xl:items-start">
                 <div className="rounded-[1.85rem] border border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">Top answer</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
+                    {report.reportKind === "blocked" ? "Blocked-site report" : report.reportKind === "limited" ? "Limited-evidence report" : report.reportKind === "partial" ? "Partial report" : report.reportKind === "invalid" ? "Invalid-domain report" : "Top answer"}
+                  </p>
                   <div className="mt-5 flex items-end gap-4">
                     <p className="text-7xl font-semibold tracking-[-0.06em] text-zinc-950">{report.summary.score}</p>
-                    <p className="pb-3 text-sm text-zinc-500">likely LLM visibility</p>
+                    <p className="pb-3 text-sm text-zinc-500">
+                      {report.reportKind === "full" ? "likely LLM visibility" : report.reportKind === "partial" ? "partial visibility report" : report.reportKind === "limited" ? "limited-confidence visibility" : report.reportKind === "blocked" ? "access-limited run" : "input check"}
+                    </p>
                   </div>
                   <p className="mt-5 max-w-md text-xl font-medium leading-9 text-zinc-950">{report.summary.verdict}</p>
                   <p className="mt-3 max-w-lg text-sm leading-7 text-zinc-600">{report.summary.explanation}</p>
+                  {report.accessibilityCaveat ? (
+                    <div className="mt-4 rounded-[1.25rem] border border-amber-100 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-amber-800">
+                      {report.accessibilityCaveat}
+                    </div>
+                  ) : null}
                   <div className="mt-5 rounded-[1.4rem] border border-white/80 bg-white/80 px-4 py-4">
                     <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">What this means</p>
                     <p className="mt-2 text-sm leading-7 text-zinc-700">{report.summary.whatThisMeans}</p>
@@ -460,7 +474,52 @@ export function DomainDiagnostic() {
                   </div>
 
                   <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                    <p className="text-sm leading-7 text-zinc-600">{report.sourceNote}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{report.sourceNoteTitle || "Source note"}</p>
+                    <p className="mt-2 text-sm leading-7 text-zinc-600">{report.sourceNote}</p>
+                  </div>
+                </div>
+              </div>
+            </Surface>
+
+            <Surface className="p-6 sm:p-8">
+              <SectionHeading
+                eyebrow="Access diagnostics"
+                title="What happened during access"
+                description="A productized view of what the app could access, what it could not, and whether browser fallback helped."
+              />
+              <div className="mt-6 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+                <div className="space-y-3">
+                  {report.fetchAttempts.map((attempt) => (
+                    <div key={attempt.url} className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm font-medium text-zinc-900">{attempt.url}</p>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${attemptTone(attempt)}`}>
+                          {attempt.ok ? "accessible" : attempt.failure?.type || "failed"}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm leading-6 text-zinc-600">
+                        {attempt.ok ? `Accessible${attempt.finalUrl && attempt.finalUrl !== attempt.url ? `, resolved to ${attempt.finalUrl}` : ""}.` : attempt.failure?.message || "Access failed."}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                    <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">Browser fallback</p>
+                    <p className="mt-2 text-sm leading-6 text-zinc-800">
+                      {report.browserFallback.attempted
+                        ? report.browserFallback.succeeded
+                          ? "Browser fallback recovered usable rendered HTML."
+                          : report.browserFallback.available
+                            ? "Browser fallback was attempted but did not recover enough real site content."
+                            : "Browser fallback is not available in this environment."
+                        : "Browser fallback was not needed for this run."}
+                    </p>
+                  </div>
+                  <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                    <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">Primary limitation</p>
+                    <p className="mt-2 text-sm leading-6 text-zinc-800">{report.primaryFailure?.message || "No major access limitation was detected."}</p>
                   </div>
                 </div>
               </div>
@@ -588,7 +647,7 @@ export function DomainDiagnostic() {
                 <SectionHeading
                   eyebrow="How you may show up"
                   title="Likely answer patterns"
-                  description="These are inferred sample answer patterns based on the accessible site content. They are not direct captures from closed LLM platforms."
+                  description={report.reportKind === "blocked" ? "These stay intentionally conservative because the site blocked enough access that deeper answer simulation would be misleading." : report.reportKind === "limited" || report.reportKind === "partial" ? "These are inferred from incomplete public evidence, so confidence is lower than a full report." : "These are inferred sample answer patterns based on the accessible site content. They are not direct captures from closed LLM platforms."}
                 />
                 <div className="mt-8 grid gap-4">
                   {report.likelyAnswers.map((item) => (
