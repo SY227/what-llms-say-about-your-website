@@ -14,11 +14,35 @@ function getSnapshotPath(domain: string): string {
   return path.join(SNAPSHOT_DIR, `${sanitizeDomain(domain)}.json`);
 }
 
+function persistenceDisabledReason(): string | null {
+  if (process.env.DISABLE_LOCAL_SNAPSHOTS === "1") {
+    return "Local snapshot persistence is disabled by configuration.";
+  }
+
+  if (process.env.VERCEL === "1") {
+    return "History compare is unavailable in this deployment environment.";
+  }
+
+  return null;
+}
+
+export function getPersistenceAvailability(): { enabled: boolean; reason: string | null } {
+  const reason = persistenceDisabledReason();
+  return {
+    enabled: !reason,
+    reason,
+  };
+}
+
 async function ensureSnapshotDir() {
   await mkdir(SNAPSHOT_DIR, { recursive: true });
 }
 
 export async function loadSnapshots(domain: string): Promise<SnapshotRecord[]> {
+  if (!getPersistenceAvailability().enabled) {
+    return [];
+  }
+
   try {
     const raw = await readFile(getSnapshotPath(domain), "utf8");
     const parsed = JSON.parse(raw) as SnapshotRecord[];
@@ -29,6 +53,10 @@ export async function loadSnapshots(domain: string): Promise<SnapshotRecord[]> {
 }
 
 export async function loadLatestSnapshot(domain: string): Promise<SnapshotRecord | null> {
+  if (!getPersistenceAvailability().enabled) {
+    return null;
+  }
+
   const snapshots = await loadSnapshots(domain);
   return snapshots.length ? snapshots[snapshots.length - 1] : null;
 }
@@ -58,6 +86,10 @@ export function createSnapshotRecord(report: VisibilityReport): SnapshotRecord {
 }
 
 export async function saveSnapshot(report: VisibilityReport): Promise<void> {
+  if (!getPersistenceAvailability().enabled) {
+    return;
+  }
+
   await ensureSnapshotDir();
   const snapshots = await loadSnapshots(report.domain);
   snapshots.push(createSnapshotRecord(report));

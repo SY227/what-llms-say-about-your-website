@@ -120,7 +120,7 @@ The report explains:
 - Real extraction of page structure, metadata, internal links, FAQ-style blocks, schema types, and language signals
 - Real browser fallback support when Playwright is installed and the environment allows it
 - Real blocked-site and limited-evidence report handling
-- Real local snapshot persistence for good enough runs
+- Real local snapshot persistence for good enough runs in filesystem-capable environments
 - Real Gemini-backed synthesis when `GEMINI_API_KEY` is configured
 - Real deterministic fallback reporting when Gemini is unavailable or fails
 - Real streaming progress updates from the server during analysis
@@ -134,13 +134,14 @@ The report explains:
 
 ## Proof loops
 
-Each completed run is saved locally by domain, but only when the run is meaningful enough to compare later.
+Each completed run can be saved locally by domain, but only when the run is meaningful enough to compare later and the environment supports local filesystem writes.
 
 The app avoids polluting history with junk runs:
 - fully blocked runs are not treated like normal report baselines
 - limited runs can compare only when they have enough evidence to stay useful
+- serverless or read-only deployments may skip local compare history entirely
 
-On a rerun, Signal Atlas compares the new report with the most recent saved snapshot and shows:
+On a rerun, Signal Atlas compares the new report with the most recent saved snapshot when local history is available, and shows:
 - score change
 - sub-signal deltas
 - blocker movement
@@ -149,10 +150,11 @@ On a rerun, Signal Atlas compares the new report with the most recent saved snap
 
 ## Persistence model
 
-- Snapshots are stored as JSON files in `data/snapshots/`
+- Local snapshots are stored as JSON files in `data/snapshots/`
 - One file per domain
 - Each file contains the saved run history for that domain
-- The directory is created automatically on first save
+- The directory is created automatically on first save in local/dev or other filesystem-capable environments
+- Deployed serverless environments such as Vercel may disable local proof-loop persistence unless you back it with external storage
 
 ## Crawl behavior
 

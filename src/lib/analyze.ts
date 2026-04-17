@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 
 import { compareWithPrevious } from "@/lib/compare";
 import { crawlDomain, formatCrawlForPrompt } from "@/lib/crawl";
-import { loadLatestSnapshot, saveSnapshot } from "@/lib/persistence";
+import { getPersistenceAvailability, loadLatestSnapshot, saveSnapshot } from "@/lib/persistence";
 import type {
   CitationOpportunity,
   CrawlResult,
@@ -972,21 +972,34 @@ export async function analyzeDomain(input: string, onProgress?: (event: Progress
     }
   }
 
-  const canCompare = report.reportKind === "full" || (report.reportKind === "limited" && crawl.summary.pagesAnalyzed >= 2);
+  const persistence = getPersistenceAvailability();
+  const canCompare = persistence.enabled && (report.reportKind === "full" || (report.reportKind === "limited" && crawl.summary.pagesAnalyzed >= 2));
   if (canCompare) {
     await emitProgress(onProgress, { stage: "loading-history", message: "Checking for a previous run so we can compare likely LLM visibility changes." });
-    const previous = await loadLatestSnapshot(report.domain);
-    report.comparison = previous && (previous.reportKind === "full" || previous.reportKind === "partial" || previous.reportKind === "limited")
-      ? compareWithPrevious(previous, report)
-      : null;
+    try {
+      const previous = await loadLatestSnapshot(report.domain);
+      report.comparison = previous && (previous.reportKind === "full" || previous.reportKind === "partial" || previous.reportKind === "limited")
+        ? compareWithPrevious(previous, report)
+        : null;
+    } catch {
+      report.comparison = null;
+      report.methodology = [...report.methodology, "History compare was skipped because local snapshot storage was unavailable."];
+    }
   } else {
     report.comparison = null;
+    if (!persistence.enabled && persistence.reason) {
+      report.methodology = [...report.methodology, persistence.reason];
+    }
   }
 
-  const canSaveSnapshot = report.reportKind === "full" || report.reportKind === "partial" || (report.reportKind === "limited" && crawl.summary.pagesAnalyzed >= 1);
+  const canSaveSnapshot = persistence.enabled && (report.reportKind === "full" || report.reportKind === "partial" || (report.reportKind === "limited" && crawl.summary.pagesAnalyzed >= 1));
   if (canSaveSnapshot) {
     await emitProgress(onProgress, { stage: "saving-snapshot", message: "Saving this run so future reruns can compare likely LLM visibility changes." });
-    await saveSnapshot(report);
+    try {
+      await saveSnapshot(report);
+    } catch {
+      report.methodology = [...report.methodology, "This run completed without saving local compare history."];
+    }
   }
 
   await emitProgress(onProgress, { stage: "complete", message: "Report complete." });
