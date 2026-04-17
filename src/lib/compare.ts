@@ -49,25 +49,47 @@ export function compareWithPrevious(
   for (const signal of current.evidence.observedSignals) {
     const prior = previousObserved.get(signal.key);
     if (!prior) {
-      observedChanges.push(`Observed: ${signal.finding}`);
+      observedChanges.push(signal.finding);
       continue;
     }
 
     if (prior.finding !== signal.finding || prior.status !== signal.status) {
-      observedChanges.push(`Observed: ${signal.finding}`);
+      observedChanges.push(signal.finding);
     }
   }
 
   const faqPrior = previous.evidenceSummary.observedSignals.find((item) => item.key === "faq-coverage")?.finding;
   const faqCurrent = current.evidence.observedSignals.find((item) => item.key === "faq-coverage")?.finding;
   if (faqPrior !== faqCurrent && faqCurrent) {
-    likelyImpact.push("Likely impact: stronger citation readiness for buyer-intent and implementation questions.");
+    likelyImpact.push("Your site now gives LLMs better support for direct buyer-question answers.");
   }
 
   const comparePrior = previous.evidenceSummary.observedSignals.find((item) => item.key === "comparison-language")?.finding;
   const compareCurrent = current.evidence.observedSignals.find((item) => item.key === "comparison-language")?.finding;
   if (comparePrior !== compareCurrent && compareCurrent) {
-    likelyImpact.push("Likely impact: better coverage for alternatives and vendor-comparison answers.");
+    likelyImpact.push("You may be more likely to show up in recommendation and alternatives answers.");
+  }
+
+  const pricingPrior = previous.evidenceSummary.observedSignals.find((item) => item.key === "pricing-language")?.finding;
+  const pricingCurrent = current.evidence.observedSignals.find((item) => item.key === "pricing-language")?.finding;
+  if (pricingPrior !== pricingCurrent && pricingCurrent) {
+    likelyImpact.push("Buyer-intent answers may describe your business more concretely because commercial context improved.");
+  }
+
+  const scoreDelta = current.summary.score - previous.summaryScore;
+  const topShift = snapshotChanges[0];
+  if (topShift && Math.abs(topShift.delta) >= 3) {
+    likelyImpact.unshift(
+      `${topShift.label} is ${deltaLabel(topShift.delta)}, which should change how clearly your business can be surfaced and described.`,
+    );
+  }
+
+  if (!observedChanges.length) {
+    observedChanges.push("No major evidence shifts were detected between the last saved run and this one.");
+  }
+
+  if (!likelyImpact.length) {
+    likelyImpact.push("Your likely LLM visibility looks broadly similar to the previous run.");
   }
 
   const recommendationShift = [
@@ -81,22 +103,6 @@ export function compareWithPrevious(
     ];
     return !previousTitles.includes(title);
   });
-
-  const scoreDelta = current.summary.score - previous.summaryScore;
-  const topShift = snapshotChanges[0];
-  if (topShift && Math.abs(topShift.delta) >= 3) {
-    likelyImpact.unshift(
-      `Likely impact: ${topShift.label} is ${deltaLabel(topShift.delta)}, which should change how confidently the site can be summarized.`,
-    );
-  }
-
-  if (!observedChanges.length) {
-    observedChanges.push("Observed: no major evidence shifts were detected between the last saved run and this one.");
-  }
-
-  if (!likelyImpact.length) {
-    likelyImpact.push("Likely impact: answer-engine readiness looks broadly similar to the previous run.");
-  }
 
   return {
     previousRunAt: previous.analyzedAt,

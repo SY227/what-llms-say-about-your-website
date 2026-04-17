@@ -1,63 +1,87 @@
 # Signal Atlas
 
-Signal Atlas is a low-friction AI visibility diagnostic.
+Signal Atlas helps businesses answer a practical question:
 
-Enter a domain, run a lightweight but evidence-backed public-web crawl, then get a polished report on:
-- how clearly the site communicates what it is
-- how citation-ready it appears for answer engines
-- what evidence was actually found
-- what to fix first
+**Do I show up in LLM answers? How? How do I improve?**
+
+Enter a domain, run an evidence-backed public-web crawl, and get a polished report on:
+- whether the business is likely to show up in LLM answers
+- how it may be described
+- what public-web evidence is supporting that outcome
+- what is making the answer vague or causing omission risk
+- what to improve first
 - what changed since the previous run
 
-## What changed in this upgrade
+## Product direction
 
-This version upgrades the original prototype in four main ways:
+Signal Atlas is not a fake multi-platform AI monitor.
 
-1. **Deeper evidence extraction**
-   - titles, meta descriptions, H1/H2/H3 headings
-   - canonical tags and robots meta
-   - internal navigation labels and footer links
-   - FAQ blocks
-   - pricing, comparison, use-case, workflow, proof, trust, and integration language
-   - company identity and contact signals
-   - JSON-LD / schema.org types when present
-   - repeated category, audience, and product phrases
+It is a business-facing LLM answer visibility product that uses accessible public-web evidence to estimate:
+- whether your business is likely to be surfaced
+- how it may be phrased or summarized
+- what support content is missing
+- what changes are most likely to improve future answer visibility
 
-2. **More reliable crawl coverage**
-   - better URL normalization and deduping
-   - homepage discovery plus sitemap and robots checks when accessible
-   - more page types prioritized, including pricing, docs, FAQ, use cases, integrations, compare, contact, and customers
-   - graceful handling of skipped pages instead of failing the full run
-   - crawl summary in the report
+The core workflow stays intentionally simple:
 
-3. **Proof loops**
-   - every run is saved locally by domain
-   - a rerun compares the latest result with the previous snapshot
-   - the UI separates **observed changes** from **likely impact**
+**Enter your domain → see whether your business is likely to show up in LLM answers → see how it may be described → understand why → get specific improvements**
 
-4. **Lighter design system**
-   - brighter, calmer, more Apple-like surfaces
-   - no dominant dark hero or dashboard panels
-   - cleaner section rhythm and more restrained visual hierarchy
+## What changed in this repositioning
 
-## What is real now
+This version keeps the existing strengths, but reframes the entire product around the business-facing question above.
+
+### 1. New product framing
+The app now prioritizes:
+- Do you show up?
+- How do you show up?
+- How do you improve?
+
+It no longer presents itself primarily as a generic AI visibility diagnostic or citation-readiness audit.
+
+### 2. New report structure
+The report is now organized around:
+- **Top answer**: your likely LLM visibility
+- **How you may show up**: inferred sample answer patterns
+- **How you may be described**: what an LLM may infer from the site
+- **Why you may or may not show up**: supporting evidence and missing support
+- **What to improve**: focused recommendations
+- **Proof loop**: what changed in likely LLM visibility since the last run
+
+### 3. Likely answer outputs
+The report now includes inferred answer patterns such as:
+- likely category answer
+- likely buyer-intent answer
+- likely weakness or omission
+- optional clearer-competitor dynamic when evidence supports it
+
+These are clearly framed as inferred or simulated outputs from accessible evidence, not direct captures from closed LLM systems.
+
+### 4. Proof loops aligned to the new story
+Reruns now answer:
+- what changed in your likely LLM visibility
+- what improved
+- what still limits how you show up
+- likely impact on future AI answers
+
+## What is real
 
 - A real Next.js app with a working homepage, analysis flow, and report UI
 - A real server-side crawl of the homepage plus a ranked set of high-value public pages
 - Real checks for `robots.txt` and `sitemap.xml` when accessible
 - Real extraction of page structure, metadata, internal links, FAQ-style blocks, schema types, and language signals
-- Real evidence-backed sections in the report
-- Real snapshot persistence by domain for rerun comparison
+- Real evidence-backed report sections
+- Real local snapshot persistence by domain for rerun comparison
 - Real Gemini-backed synthesis when `GEMINI_API_KEY` is configured
 - Real fallback reporting when Gemini is unavailable or fails
 - Real streaming progress updates from the server during analysis
 
-## What is still inferred
+## What is inferred
 
-- The app does **not** directly query closed AI-answer systems like ChatGPT, Gemini app surfaces, Perplexity, or others
-- The report estimates answer-engine visibility from accessible public-web evidence
-- Summary verdicts, interpretation, and recommendations are still an inferred diagnostic layer on top of observed crawl evidence
-- Optional competitor suggestions are inferred and only shown when the category is clear enough
+- The app does **not** directly query closed LLM products like ChatGPT, Gemini app surfaces, Claude, or Perplexity
+- The report estimates likely LLM answer visibility from accessible public-web evidence
+- The top verdict, interpretation, and recommendations are inferred layers on top of observed crawl evidence
+- The likely answer outputs are simulated or inferred answer patterns based on the crawl, not live captured outputs from closed platforms
+- Optional competitor dynamics are inferred and only shown when category evidence is strong enough
 
 ## Proof loops
 
@@ -68,11 +92,11 @@ On a rerun, Signal Atlas compares the new report with the most recent saved snap
 - sub-signal deltas
 - blocker movement
 - observed evidence changes
-- likely impact
+- likely impact on future AI answers
 
 Examples of the distinction:
 - **Observed:** FAQ coverage increased from 1 page to 4 pages.
-- **Likely impact:** stronger citation readiness for buyer-intent answers.
+- **Likely impact:** your business may now be described more clearly in buyer-intent answers.
 
 ## Persistence model
 
@@ -83,15 +107,13 @@ Persistence is intentionally lightweight.
 - Each file contains the full saved run history for that domain
 - The directory is created automatically on first save
 
-This keeps the prototype simple, local, and easy to inspect.
-
 ## Crawl behavior
 
 The crawler stays intentionally lightweight, but it is stronger than the original version.
 
 ### Discovery sources
 - homepage links
-- header / nav patterns
+- header and nav patterns
 - footer links
 - sitemap URLs when available
 - robots-declared sitemap URLs when available
@@ -101,12 +123,12 @@ The crawler stays intentionally lightweight, but it is stronger than the origina
 - about
 - pricing
 - product
-- use cases / solutions
-- docs / help / FAQ
+- use cases and solutions
+- docs, help, and FAQ
 - glossary
 - integrations
-- compare / alternatives
-- customers / proof pages
+- compare and alternatives
+- customers and proof pages
 - contact
 - resources
 
@@ -123,8 +145,6 @@ The crawler stays intentionally lightweight, but it is stronger than the origina
 - Tailwind CSS 4
 - `@google/genai` for Gemini 2.5 Flash Lite
 - `cheerio` for lightweight HTML parsing
-
-No new external dependency was added for persistence or crawl depth in this upgrade.
 
 ## Local setup
 
@@ -174,14 +194,14 @@ npm run start
 - If Gemini is missing or fails, the app falls back to deterministic evidence scoring and heuristic recommendations.
 - Snapshot files are local prototype storage, not multi-user production persistence.
 
-## What remains for v3
+## What should come next if you later want real multi-LLM live testing
 
-If you want to push this toward a fuller multi-LLM citation control room later, the next steps are:
+If you later want genuine live testing instead of inferred visibility, the next steps are:
 
-1. Real browser-based fallback for JS-heavy sites
-2. Better phrase/entity extraction and schema validation
-3. Category benchmarking against chosen peer domains
-4. Shareable reports or export views
-5. Background rechecks or scheduled reruns
-6. Multi-surface prompt testing against open answer environments where legal and practical
-7. Better evidence weighting for docs, glossary, implementation, and comparison content
+1. Build explicit connectors or browser-based test flows for each supported surface
+2. Store prompt sets and test scenarios by intent, not just by domain
+3. Capture real answer outputs with timestamps, prompts, and provenance
+4. Separate live answer captures from inferred visibility estimates in the UI and data model
+5. Add a comparison layer for consistency across multiple LLMs
+6. Add safety, rate-limit, and legal review for each external platform you test against
+7. Keep the current evidence-backed crawl as the explanation layer for why the live outputs look the way they do

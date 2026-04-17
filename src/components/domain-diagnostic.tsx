@@ -14,6 +14,7 @@ import {
   Globe,
   Layers3,
   LoaderCircle,
+  MessageSquareQuote,
   Radar,
   RefreshCcw,
   ScanSearch,
@@ -26,14 +27,14 @@ import type { ProgressEvent, SignalScore, VisibilityReport } from "@/lib/types";
 
 const EXAMPLES = ["stripe.com", "notion.so", "linear.app"];
 const DEFAULT_PROGRESS: ProgressEvent[] = [
-  { stage: "validating-domain", message: "Validating the domain and resolving the homepage." },
-  { stage: "fetching-homepage", message: "Fetching the homepage and initial evidence." },
+  { stage: "validating-domain", message: "Checking the domain and resolving the homepage." },
+  { stage: "fetching-homepage", message: "Inspecting the core site content." },
   { stage: "checking-robots", message: "Checking robots.txt for crawl constraints." },
-  { stage: "checking-sitemap", message: "Checking sitemap coverage for additional pages." },
-  { stage: "discovering-pages", message: "Ranking likely pricing, FAQ, docs, and proof pages." },
-  { stage: "crawling-pages", message: "Crawling high-value pages and extracting evidence." },
-  { stage: "synthesizing-report", message: "Synthesizing the report and prioritizing fixes." },
-  { stage: "saving-snapshot", message: "Saving this run so the next rerun can compare changes." },
+  { stage: "checking-sitemap", message: "Finding pages most likely to shape AI answers." },
+  { stage: "discovering-pages", message: "Ranking pricing, FAQ, use-case, and proof pages." },
+  { stage: "crawling-pages", message: "Crawling the pages most likely to influence how your business is described." },
+  { stage: "synthesizing-report", message: "Estimating likely LLM visibility and answer patterns." },
+  { stage: "saving-snapshot", message: "Saving this run so the next rerun can compare likely visibility changes." },
 ];
 
 function formatDate(value?: string | null) {
@@ -240,16 +241,15 @@ export function DomainDiagnostic() {
               <div className="max-w-3xl space-y-8">
                 <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
                   <Compass className="h-3.5 w-3.5" />
-                  Signal Atlas, AI visibility diagnostic
+                  Signal Atlas, LLM answer visibility for businesses
                 </div>
 
                 <div className="space-y-4 sm:space-y-5">
                   <h1 className="max-w-4xl text-4xl font-semibold tracking-[-0.05em] text-zinc-950 sm:text-5xl lg:text-[4.25rem] lg:leading-[1.02]">
-                    See how answer engines interpret your domain.
+                    Do you show up in LLM answers?
                   </h1>
                   <p className="max-w-2xl text-base leading-8 text-zinc-600 sm:text-[1.08rem]">
-                    Check how clearly your site communicates what it is, who it serves, how citation-ready it feels,
-                    and what to fix first, all from accessible public-web evidence.
+                    Enter your domain to see whether your business is likely to appear in LLM answers, how it may be described, and what to change to improve visibility.
                   </p>
                 </div>
 
@@ -273,7 +273,7 @@ export function DomainDiagnostic() {
                         disabled={loading}
                         className="inline-flex items-center justify-center gap-2 rounded-[1.3rem] bg-sky-600 px-5 py-3.5 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {loading ? "Analyzing" : "Analyze domain"}
+                        {loading ? "Analyzing" : "Check visibility"}
                         <ArrowRight className="h-4 w-4" />
                       </button>
                     </div>
@@ -294,8 +294,7 @@ export function DomainDiagnostic() {
                   </div>
 
                   <p className="max-w-2xl text-sm leading-6 text-zinc-500">
-                    Uses accessible public pages, crawl-derived evidence, and an LLM synthesis layer. It does not claim direct
-                    reads from closed AI platforms.
+                    Uses accessible public-web evidence to estimate likely LLM answer visibility. It does not claim direct reads from closed AI platforms.
                   </p>
                 </form>
 
@@ -311,14 +310,14 @@ export function DomainDiagnostic() {
                 <div className="rounded-[1.7rem] border border-zinc-200/80 bg-zinc-50/90 p-5">
                   <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
                     <Radar className="h-4 w-4" />
-                    What gets assessed
+                    What you’ll learn
                   </div>
                   <div className="mt-4 grid gap-3 text-sm text-zinc-600">
                     {[
-                      "Brand, category, and buyer clarity",
-                      "Crawl-backed citation and answer readiness",
-                      "Trust, proof, structure, and machine-readable signals",
-                      "Concrete fixes plus rerun comparison over time",
+                      "Whether your business is likely to show up in LLM answers",
+                      "How your business may be described from public-web evidence",
+                      "Why you may be included, described vaguely, or skipped",
+                      "What to improve next to increase visibility and clarity",
                     ].map((item) => (
                       <div key={item} className="flex items-start gap-2">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-500" />
@@ -331,26 +330,26 @@ export function DomainDiagnostic() {
                 <div className="rounded-[1.7rem] border border-sky-100 bg-[linear-gradient(180deg,#f9fcff_0%,#eef6ff_100%)] p-5">
                   <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
                     <Sparkles className="h-4 w-4 text-sky-600" />
-                    Report style
+                    What the report returns
                   </div>
                   <div className="mt-5 space-y-4">
                     <div>
-                      <p className="text-4xl font-semibold tracking-tight text-zinc-950">74</p>
+                      <p className="text-4xl font-semibold tracking-tight text-zinc-950">Do I show up?</p>
                       <p className="mt-2 max-w-xs text-sm leading-6 text-zinc-600">
-                        Understandable, but not yet consistently citation-ready.
+                        A plain-English visibility verdict, likely answer patterns, evidence, and focused improvements.
                       </p>
                     </div>
                     <div className="grid gap-3 rounded-[1.35rem] border border-white/80 bg-white/80 p-4 text-sm text-zinc-700 shadow-[0_10px_25px_rgba(59,130,246,0.07)]">
                       <div className="flex items-center justify-between">
-                        <span>Evidence-backed signals</span>
-                        <span>8</span>
+                        <span>Likely answer outputs</span>
+                        <span>Included</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span>Observed evidence layer</span>
+                        <span>Supporting evidence</span>
                         <span>Live</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span>Rerun comparison</span>
+                        <span>Proof-loop comparison</span>
                         <span>Built in</span>
                       </div>
                     </div>
@@ -366,9 +365,9 @@ export function DomainDiagnostic() {
             <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
               <div className="space-y-4">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">In progress</p>
-                <h2 className="text-3xl font-semibold tracking-tight text-zinc-950">Running the diagnostic</h2>
+                <h2 className="text-3xl font-semibold tracking-tight text-zinc-950">Estimating how your business may show up</h2>
                 <p className="max-w-lg text-sm leading-7 text-zinc-600 sm:text-base">
-                  These steps now reflect the real server-side crawl and report pipeline, not a purely staged animation.
+                  This reflects the real crawl and report pipeline, not a fake staged animation.
                 </p>
                 {currentStage ? (
                   <div className="rounded-[1.5rem] border border-sky-100 bg-sky-50/70 px-4 py-3">
@@ -419,10 +418,10 @@ export function DomainDiagnostic() {
             <Surface className="overflow-hidden p-6 sm:p-8">
               <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr] xl:items-start">
                 <div className="rounded-[1.85rem] border border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">Top summary</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">Top answer</p>
                   <div className="mt-5 flex items-end gap-4">
                     <p className="text-7xl font-semibold tracking-[-0.06em] text-zinc-950">{report.summary.score}</p>
-                    <p className="pb-3 text-sm text-zinc-500">AI visibility readiness</p>
+                    <p className="pb-3 text-sm text-zinc-500">likely LLM visibility</p>
                   </div>
                   <p className="mt-5 max-w-md text-xl font-medium leading-9 text-zinc-950">{report.summary.verdict}</p>
                   <p className="mt-3 max-w-lg text-sm leading-7 text-zinc-600">{report.summary.explanation}</p>
@@ -471,8 +470,8 @@ export function DomainDiagnostic() {
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Proof loop"
-                  title="What changed since the last run"
-                  description="A compact rerun comparison that separates observed evidence changes from inferred likely impact."
+                  title="What changed in your likely LLM visibility"
+                  description="A compact rerun comparison that separates observed changes from likely impact on how your business may show up in future AI answers."
                 />
                 <div className="mt-7 grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
                   <div className="space-y-4">
@@ -501,7 +500,7 @@ export function DomainDiagnostic() {
                     </div>
 
                     <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                      <p className="text-sm font-medium text-zinc-900">Observed changes</p>
+                      <p className="text-sm font-medium text-zinc-900">Observed changes since last run</p>
                       <div className="mt-4 space-y-3">
                         {report.comparison.observedChanges.map((item) => (
                           <div key={item} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
@@ -535,7 +534,7 @@ export function DomainDiagnostic() {
 
                     <div className="space-y-4">
                       <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                        <p className="text-sm font-medium text-zinc-900">Likely impact</p>
+                        <p className="text-sm font-medium text-zinc-900">Likely impact on future AI answers</p>
                         <div className="mt-4 space-y-3">
                           {report.comparison.likelyImpact.map((item) => (
                             <div key={item} className="rounded-[1.2rem] border border-white/80 bg-white/85 px-4 py-3 text-sm leading-6 text-zinc-600">
@@ -546,7 +545,7 @@ export function DomainDiagnostic() {
                       </div>
 
                       <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                        <p className="text-sm font-medium text-zinc-900">Blocker movement</p>
+                        <p className="text-sm font-medium text-zinc-900">What still limits how you show up</p>
                         <div className="mt-4 space-y-3">
                           {report.comparison.resolvedBlockers.length ? (
                             <div className="rounded-[1.2rem] border border-emerald-100 bg-emerald-50/80 px-4 py-3 text-sm leading-6 text-emerald-700">
@@ -574,8 +573,8 @@ export function DomainDiagnostic() {
             <section className="space-y-6">
               <SectionHeading
                 eyebrow="Visibility snapshot"
-                title="Where the domain looks strong or weak"
-                description="A compact read on the signals that most affect how easily answer engines can interpret and cite the site."
+                title="What helps or hurts your LLM visibility"
+                description="A compact read on the signals that most affect whether your business is likely to be surfaced and how clearly it may be described."
               />
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {report.snapshot.map((signal) => (
@@ -587,33 +586,32 @@ export function DomainDiagnostic() {
             <section className="grid gap-6 xl:grid-cols-[1.02fr_0.98fr]">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
-                  eyebrow="Interpretation"
-                  title="How AI likely interprets your domain"
-                  description="This is the inferred read the model is likely to form, but it is now grounded in the evidence captured during the crawl."
+                  eyebrow="How you may show up"
+                  title="Likely answer patterns"
+                  description="These are inferred sample answer patterns based on the accessible site content. They are not direct captures from closed LLM platforms."
                 />
                 <div className="mt-8 grid gap-4">
-                  {[
-                    { label: "What the company likely is", field: report.interpretation.company },
-                    { label: "Who it likely serves", field: report.interpretation.audience },
-                    { label: "What it likely does", field: report.interpretation.offering },
-                  ].map(({ label, field }) => (
-                    <div key={label} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                  {report.likelyAnswers.map((item) => (
+                    <div key={item.key} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm font-medium text-zinc-700">{label}</p>
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(field.confidence)}`}>
-                          {field.confidence}
+                        <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                          <MessageSquareQuote className="h-4 w-4 text-sky-600" />
+                          {item.label}
+                        </div>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(item.confidence)}`}>
+                          {item.confidence}
                         </span>
                       </div>
-                      <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{field.value}</p>
-                      <p className="mt-3 text-sm leading-6 text-zinc-600">{field.note}</p>
-                      {field.evidence.length ? (
+                      <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{item.answer}</p>
+                      <p className="mt-3 text-sm leading-6 text-zinc-600">{item.why}</p>
+                      {item.evidence.length ? (
                         <div className="mt-4 flex flex-wrap gap-2">
-                          {field.evidence.map((item) => (
+                          {item.evidence.map((evidence) => (
                             <span
-                              key={item}
+                              key={evidence}
                               className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
                             >
-                              {item}
+                              {evidence}
                             </span>
                           ))}
                         </div>
@@ -626,9 +624,47 @@ export function DomainDiagnostic() {
               <div className="space-y-6">
                 <Surface className="p-6 sm:p-8">
                   <SectionHeading
-                    eyebrow="Confidence"
-                    title="Where the model is confident vs unsure"
+                    eyebrow="How you may be described"
+                    title="What an LLM may infer from your site"
                     description={report.interpretation.confidenceSummary}
+                  />
+                  <div className="mt-8 grid gap-4">
+                    {[
+                      { label: "What the business likely is", field: report.interpretation.company },
+                      { label: "Who it likely serves", field: report.interpretation.audience },
+                      { label: "What it likely does", field: report.interpretation.offering },
+                    ].map(({ label, field }) => (
+                      <div key={label} className="rounded-[1.6rem] border border-zinc-200 bg-zinc-50/80 p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-sm font-medium text-zinc-700">{label}</p>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${confidenceTone(field.confidence)}`}>
+                            {field.confidence}
+                          </span>
+                        </div>
+                        <p className="mt-3 text-lg font-medium leading-8 text-zinc-950">{field.value}</p>
+                        <p className="mt-3 text-sm leading-6 text-zinc-600">{field.note}</p>
+                        {field.evidence.length ? (
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            {field.evidence.map((item) => (
+                              <span
+                                key={item}
+                                className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200"
+                              >
+                                {item}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </Surface>
+
+                <Surface className="p-6 sm:p-8">
+                  <SectionHeading
+                    eyebrow="Uncertainty"
+                    title="Where the site still leaves room for vague answers"
+                    description="These are the current gaps that make likely LLM descriptions less precise."
                   />
                   <div className="mt-6 space-y-3">
                     {report.interpretation.uncertainties.map((uncertainty) => (
@@ -639,43 +675,15 @@ export function DomainDiagnostic() {
                     ))}
                   </div>
                 </Surface>
-
-                <Surface className="p-6 sm:p-8">
-                  <SectionHeading
-                    eyebrow="Observed evidence"
-                    title="What the crawl actually found"
-                    description={report.evidence.summary}
-                  />
-                  <div className="mt-6 space-y-3">
-                    {report.evidence.snippets.map((snippet) => (
-                      <div key={`${snippet.pageUrl}-${snippet.label}`} className="rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 p-4">
-                        <div className="flex items-center gap-2 text-sm font-medium text-zinc-800">
-                          <ScanSearch className="h-4 w-4 text-sky-600" />
-                          {snippet.label}
-                        </div>
-                        <p className="mt-3 text-sm leading-7 text-zinc-600">{snippet.snippet}</p>
-                        <a
-                          href={snippet.pageUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800"
-                        >
-                          {snippet.pageUrl}
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                </Surface>
               </div>
             </section>
 
             <section className="grid gap-6 xl:grid-cols-[1.06fr_0.94fr]">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
-                  eyebrow="Evidence layer"
-                  title="Signals present, absent, and contributing pages"
-                  description="This section makes the report more inspectable, so users can see the underlying evidence rather than only the conclusions."
+                  eyebrow="Why you may or may not show up"
+                  title="What the site currently gives LLMs to work with"
+                  description="This section makes the report inspectable, so you can see why an LLM may include you, describe you vaguely, or skip you."
                 />
                 <div className="mt-8 grid gap-4">
                   {report.evidence.observedSignals.map((signal) => (
@@ -729,37 +737,37 @@ export function DomainDiagnostic() {
               <div className="space-y-6">
                 <Surface className="p-6 sm:p-8">
                   <SectionHeading
-                    eyebrow="Coverage"
-                    title="Pages that contributed most"
-                    description="The highest-leverage pages in the current diagnostic."
+                    eyebrow="Supporting evidence"
+                    title="What the crawl actually found"
+                    description={report.evidence.summary}
                   />
                   <div className="mt-6 space-y-3">
-                    {report.evidence.strongestPages.map((page) => (
-                      <a
-                        key={page.url}
-                        href={page.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block rounded-[1.35rem] border border-zinc-200 bg-zinc-50/80 p-4 transition hover:bg-white"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-zinc-900">{page.title}</p>
-                            <p className="mt-1 text-xs uppercase tracking-[0.18em] text-zinc-500">{page.pageType}</p>
-                          </div>
-                          <ChevronRight className="h-4 w-4 flex-none text-zinc-400" />
+                    {report.evidence.snippets.map((snippet) => (
+                      <div key={`${snippet.pageUrl}-${snippet.label}`} className="rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                        <div className="flex items-center gap-2 text-sm font-medium text-zinc-800">
+                          <ScanSearch className="h-4 w-4 text-sky-600" />
+                          {snippet.label}
                         </div>
-                        <p className="mt-3 text-sm leading-6 text-zinc-600">{page.reason}</p>
-                      </a>
+                        <p className="mt-3 text-sm leading-7 text-zinc-600">{snippet.snippet}</p>
+                        <a
+                          href={snippet.pageUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800"
+                        >
+                          {snippet.pageUrl}
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
                     ))}
                   </div>
                 </Surface>
 
                 <Surface className="p-6 sm:p-8">
                   <SectionHeading
-                    eyebrow="Missing signals"
+                    eyebrow="Missing support"
                     title="What still looks thin"
-                    description="These are the gaps most likely to reduce citation likelihood or clarity."
+                    description="These are the gaps most likely to reduce whether you show up and how clearly you are described."
                   />
                   <div className="mt-6 flex flex-wrap gap-2">
                     {report.evidence.missingSignals.length ? (
@@ -773,7 +781,7 @@ export function DomainDiagnostic() {
                       ))
                     ) : (
                       <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                        No major missing signal surfaced in the accessible crawl.
+                        No major missing support signal surfaced in the accessible crawl.
                       </span>
                     )}
                   </div>
@@ -784,9 +792,9 @@ export function DomainDiagnostic() {
             <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
-                  eyebrow="Blockers"
-                  title="Why the site may or may not surface well"
-                  description="The main issues reducing clarity, citation potential, or answer-engine confidence."
+                  eyebrow="Why visibility may break"
+                  title="What still limits how you show up"
+                  description="The main issues reducing the likelihood that your business gets surfaced clearly in LLM answers."
                 />
                 <div className="mt-8 space-y-3">
                   {report.blockers.map((blocker) => (
@@ -800,9 +808,9 @@ export function DomainDiagnostic() {
 
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
-                  eyebrow="What to fix first"
+                  eyebrow="What to improve"
                   title="A concrete action plan"
-                  description="Short, operational recommendations ordered by likely leverage on AI visibility and citation readiness."
+                  description="Recommendations ordered by how much they may improve your likelihood of being surfaced, described clearly, and matched to audience questions."
                 />
                 <div className="mt-8 grid gap-5 lg:grid-cols-3">
                   {recommendationGroups.map((group) => (
@@ -826,9 +834,9 @@ export function DomainDiagnostic() {
             <section className="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
-                  eyebrow="Citation-ready opportunities"
-                  title="Content worth creating or improving"
-                  description="These are the content surfaces most likely to increase citation likelihood without bloating the product."
+                  eyebrow="What to create next"
+                  title="Content that can improve how you show up"
+                  description="These are the content surfaces most likely to improve likely LLM answer visibility without bloating the product."
                 />
                 <div className="mt-8 grid gap-4 md:grid-cols-2">
                   {report.opportunities.map((item) => (
@@ -927,8 +935,8 @@ export function DomainDiagnostic() {
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Pages analyzed"
-                  title="Key pages included in the diagnostic"
-                  description="A lightweight but more reliable crawl of the most important public pages."
+                  title="Key pages included in the report"
+                  description="A lightweight but reliable crawl of the public pages most likely to shape likely LLM answers."
                 />
                 <div className="mt-6 space-y-3">
                   {report.pagesAnalyzed.map((page) => (
@@ -956,7 +964,7 @@ export function DomainDiagnostic() {
                 <SectionHeading
                   eyebrow="Page-type mix"
                   title="How the accessible site is structured"
-                  description="A quick read on the page types the crawl could actually find."
+                  description="A quick read on the public page types the crawl could actually find."
                 />
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
                   {report.evidence.pageTypeBreakdown.map((item) => (

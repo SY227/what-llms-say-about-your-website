@@ -9,6 +9,7 @@ import type {
   EvidenceObservation,
   EvidenceSection,
   InterpretationField,
+  LikelyAnswer,
   ProgressEvent,
   Recommendation,
   SignalScore,
@@ -18,14 +19,14 @@ import type {
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
 
 const SNAPSHOT_KEYS = [
-  ["brandClarity", "Brand clarity"],
-  ["categoryClarity", "Category clarity"],
-  ["productClarity", "Product clarity"],
-  ["icpClarity", "ICP clarity"],
-  ["citationReadiness", "Citation readiness"],
-  ["contentStructure", "Content structure"],
-  ["trustSignals", "Trust and authority"],
-  ["answerFriendliness", "Answer-engine friendliness"],
+  ["businessClarity", "Business clarity"],
+  ["audienceClarity", "Audience clarity"],
+  ["offeringClarity", "Offering clarity"],
+  ["llmVisibilityLikelihood", "LLM visibility likelihood"],
+  ["answerSupport", "Answer support"],
+  ["trustAndProof", "Trust and proof"],
+  ["comparisonReadiness", "Comparison readiness"],
+  ["answerClarity", "LLM answer clarity"],
 ] as const;
 
 const synthesisSchema = {
@@ -35,6 +36,7 @@ const synthesisSchema = {
     "summary",
     "snapshot",
     "interpretation",
+    "likelyAnswers",
     "blockers",
     "recommendations",
     "opportunities",
@@ -111,6 +113,24 @@ const synthesisSchema = {
           type: "array",
           items: { type: "string" },
           maxItems: 4,
+        },
+      },
+    },
+    likelyAnswers: {
+      type: "array",
+      minItems: 3,
+      maxItems: 4,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "label", "answer", "confidence", "why", "evidence"],
+        properties: {
+          key: { type: "string" },
+          label: { type: "string" },
+          answer: { type: "string" },
+          confidence: { type: "string", enum: ["High", "Medium", "Low"] },
+          why: { type: "string" },
+          evidence: { type: "array", items: { type: "string" }, maxItems: 3 },
         },
       },
     },
@@ -247,6 +267,32 @@ function normalizeOpportunityList(value: unknown, fallback: CitationOpportunity[
   return items.length ? items : fallback;
 }
 
+function normalizeLikelyAnswers(value: unknown, fallback: LikelyAnswer[]): LikelyAnswer[] {
+  if (!Array.isArray(value)) return fallback;
+
+  const items = value
+    .map((item) => {
+      if (!item || typeof item !== "object") return null;
+      const record = item as Record<string, unknown>;
+      const confidence = String(record.confidence || "Medium");
+      return {
+        key: String(record.key || "").trim(),
+        label: String(record.label || "").trim(),
+        answer: String(record.answer || "").trim(),
+        confidence: ["High", "Medium", "Low"].includes(confidence)
+          ? (confidence as LikelyAnswer["confidence"])
+          : "Medium",
+        why: String(record.why || "").trim(),
+        evidence: safeArray(record.evidence).slice(0, 3),
+      };
+    })
+    .filter(
+      (item): item is LikelyAnswer => Boolean(item?.key && item.label && item.answer && item.why),
+    );
+
+  return items.length ? items : fallback;
+}
+
 function normalizeInterpretationField(value: unknown, fallback: InterpretationField): InterpretationField {
   if (!value || typeof value !== "object") return fallback;
   const record = value as Record<string, unknown>;
@@ -263,29 +309,29 @@ function normalizeInterpretationField(value: unknown, fallback: InterpretationFi
 }
 
 function deriveVerdict(score: number): string {
-  if (score >= 84) return "Clear, grounded, and relatively citation-ready.";
-  if (score >= 70) return "Understandable, but still uneven for dependable citation.";
-  if (score >= 56) return "Partly understandable, but too inconsistent for strong AI visibility.";
-  return "Hard to interpret quickly, which likely suppresses citation likelihood.";
+  if (score >= 84) return "You are likely to show up clearly in at least some LLM answers.";
+  if (score >= 70) return "You may show up, but the way you are described is still uneven.";
+  if (score >= 56) return "You may surface for some questions, but many LLM answers will likely stay vague or skip you.";
+  return "You are not yet giving LLMs enough clear support to surface you reliably.";
 }
 
 function deriveWhatThisMeans(score: number, evidence: EvidenceSection): string {
   if (score >= 80) {
-    return "The site gives answer engines enough structure to summarize it with reasonable confidence, but there is still room to widen buyer-intent coverage.";
+    return "Your site gives LLMs enough public-web support to name the business, describe what it does, and reuse some buyer-relevant phrasing with decent confidence.";
   }
 
   if (score >= 65) {
-    return "The site is readable, but the evidence layer is patchy. Answer engines can infer the company, yet may struggle to cite it consistently in higher-intent answers.";
+    return "Your business is understandable from the public site, but key buyer questions are still under-supported, so visibility and phrasing may vary a lot by prompt.";
   }
 
   return evidence.missingSignals.length
-    ? `Right now the site is missing several machine-readable or buyer-intent signals, especially ${evidence.missingSignals.slice(0, 2).join(" and ")}.`
-    : "Right now the site needs sharper category, audience, and proof signals before it will feel reliably citable.";
+    ? `Right now, your likely LLM visibility is being limited by thin support around ${evidence.missingSignals.slice(0, 2).join(" and ")}.`
+    : "Right now, your site needs sharper business, audience, and proof language before LLMs are likely to surface you consistently.";
 }
 
 function summarizeDetail(score: number, present: string, missing: string): string {
   if (score >= 75) return present;
-  if (score >= 55) return `Some of this signal is present, but it is not reinforced consistently across the accessible pages.`;
+  if (score >= 55) return "Some support is present, but it is not reinforced consistently across the accessible pages.";
   return missing;
 }
 
@@ -294,57 +340,58 @@ function buildSnapshot(crawl: CrawlResult): SignalScore[] {
   const homepage = crawl.pages[0];
 
   const scoreMap = {
-    brandClarity: clampScore(
+    businessClarity: clampScore(
       38 +
         (homepage?.title ? 10 : 0) +
         (homepage?.h1 ? 10 : 0) +
         Math.min(12, facts.pagesWithCompanyIdentity * 6) +
         Math.min(8, facts.pagesWithCanonical * 2),
     ),
-    categoryClarity: clampScore(
-      32 +
-        Math.min(22, facts.repeatedCategoryPhrases.length * 6) +
-        Math.min(12, facts.pagesWithUseCaseLanguage * 4) +
-        Math.min(10, facts.pagesWithCompanyIdentity * 5),
-    ),
-    productClarity: clampScore(
-      34 +
-        Math.min(18, (crawl.facts.pageTypeCounts.product ?? 0) * 9) +
-        Math.min(18, facts.pagesWithWorkflowLanguage * 6) +
-        Math.min(12, facts.repeatedProductPhrases.length * 4),
-    ),
-    icpClarity: clampScore(
+    audienceClarity: clampScore(
       30 +
         Math.min(20, facts.repeatedAudiencePhrases.length * 6) +
         Math.min(16, facts.pagesWithUseCaseLanguage * 5) +
         Math.min(8, facts.pagesWithPricingLanguage * 3),
     ),
-    citationReadiness: clampScore(
+    offeringClarity: clampScore(
+      34 +
+        Math.min(18, (crawl.facts.pageTypeCounts.product ?? 0) * 9) +
+        Math.min(18, facts.pagesWithWorkflowLanguage * 6) +
+        Math.min(12, facts.repeatedProductPhrases.length * 4),
+    ),
+    llmVisibilityLikelihood: clampScore(
       28 +
         Math.min(18, facts.pagesWithFaqBlocks * 8) +
-        Math.min(10, facts.pagesWithDocsOrHelp * 6) +
         Math.min(12, facts.pagesWithComparisonLanguage * 6) +
-        Math.min(10, facts.pagesWithPricingLanguage * 4) +
-        Math.min(8, facts.pagesWithStructuredData * 3),
+        Math.min(12, facts.pagesWithUseCaseLanguage * 5) +
+        Math.min(10, facts.pagesWithProofSignals * 4) +
+        Math.min(10, facts.pagesWithPricingLanguage * 4),
     ),
-    contentStructure: clampScore(
-      36 +
-        Math.min(16, crawl.summary.pagesAnalyzed * 4) +
-        Math.min(10, crawl.summary.pageTypesFound.length * 3) +
-        Math.min(10, facts.navLabelCount > 10 ? 10 : facts.navLabelCount / 2),
+    answerSupport: clampScore(
+      30 +
+        Math.min(18, facts.pagesWithFaqBlocks * 8) +
+        Math.min(10, facts.pagesWithDocsOrHelp * 6) +
+        Math.min(10, facts.pagesWithStructuredData * 3) +
+        Math.min(12, crawl.summary.pagesAnalyzed * 3),
     ),
-    trustSignals: clampScore(
+    trustAndProof: clampScore(
       28 +
         Math.min(20, facts.pagesWithProofSignals * 6) +
         Math.min(18, facts.pagesWithTrustSignals * 6) +
         Math.min(10, facts.pagesWithStructuredData * 3),
     ),
-    answerFriendliness: clampScore(
+    comparisonReadiness: clampScore(
+      24 +
+        Math.min(24, facts.pagesWithComparisonLanguage * 12) +
+        Math.min(12, facts.pagesWithPricingLanguage * 5) +
+        Math.min(12, facts.pagesWithUseCaseLanguage * 4),
+    ),
+    answerClarity: clampScore(
       30 +
-        Math.min(18, facts.pagesWithWorkflowLanguage * 5) +
-        Math.min(12, facts.pagesWithFaqBlocks * 6) +
-        Math.min(12, facts.pagesWithComparisonLanguage * 6) +
-        Math.min(10, facts.pagesWithPricingLanguage * 4),
+        Math.min(16, facts.pagesWithWorkflowLanguage * 5) +
+        Math.min(14, facts.pagesWithUseCaseLanguage * 5) +
+        Math.min(10, facts.pagesWithPricingLanguage * 4) +
+        Math.min(10, facts.pagesWithComparisonLanguage * 5),
     ),
   };
 
@@ -354,52 +401,52 @@ function buildSnapshot(crawl: CrawlResult): SignalScore[] {
     score: scoreMap[key],
     status: statusFromScore(scoreMap[key]),
     detail:
-      key === "brandClarity"
+      key === "businessClarity"
         ? summarizeDetail(
             scoreMap[key],
-            "Brand naming and identity cues are visible across the pages we could access.",
-            "Brand and company identity cues are not reinforced clearly enough across accessible pages.",
+            "Your site gives a fairly clear read on what the business is and how it should be named.",
+            "The business is still not framed clearly enough across accessible pages.",
           )
-        : key === "categoryClarity"
+        : key === "audienceClarity"
           ? summarizeDetail(
               scoreMap[key],
-              "The site repeats enough category language to anchor what the company is.",
-              "Category language is too thin or inconsistent, which makes the company harder to classify quickly.",
+              "The target buyer or team shows up clearly enough for LLMs to reuse.",
+              "The target buyer or team is still too implicit, which makes relevance harder to infer.",
             )
-          : key === "productClarity"
+          : key === "offeringClarity"
             ? summarizeDetail(
                 scoreMap[key],
-                "Product and workflow language gives the offering shape beyond a headline.",
-                "The product is still described too abstractly for confident summarization.",
+                "The site explains the product or service with enough specificity to support reuse in answers.",
+                "The offering is still described too abstractly for strong answer visibility.",
               )
-            : key === "icpClarity"
+            : key === "llmVisibilityLikelihood"
               ? summarizeDetail(
                   scoreMap[key],
-                  "The target buyer or team appears explicitly in the accessible pages.",
-                  "The target buyer or team is not stated crisply enough across accessible pages.",
+                  "There is enough public-web support for the business to plausibly appear in some LLM answers.",
+                  "There is not yet enough public-web support for reliable LLM answer visibility.",
                 )
-              : key === "citationReadiness"
+              : key === "answerSupport"
                 ? summarizeDetail(
                     scoreMap[key],
-                    "There are enough explanatory pages to support direct citation and summarization.",
-                    "There is not yet enough FAQ, docs, pricing, or comparison content for strong citation readiness.",
+                    "The site gives LLMs usable support content like FAQs, docs, and explanatory pages.",
+                    "The site still lacks enough support content for strong answer reuse.",
                   )
-                : key === "contentStructure"
+                : key === "trustAndProof"
                   ? summarizeDetail(
                       scoreMap[key],
-                      "The site exposes a healthy mix of page types and machine-readable structure.",
-                      "The crawl found limited page variety or structure, which narrows what answer engines can use.",
+                      "Proof and trust cues give LLMs stronger reasons to describe the business with confidence.",
+                      "Trust and proof remain too thin to strongly support recommendation-style answers.",
                     )
-                  : key === "trustSignals"
+                  : key === "comparisonReadiness"
                     ? summarizeDetail(
                         scoreMap[key],
-                        "Proof, trust, or structured data signals are visible in the crawl.",
-                        "Proof, trust, and authority signals are thin in the accessible pages.",
+                        "The site gives LLMs some material for alternatives and recommendation-style prompts.",
+                        "Comparison and alternative framing are too thin, so recommendation prompts may favor clearer competitors.",
                       )
                     : summarizeDetail(
                         scoreMap[key],
-                        "The content includes useful answer-oriented patterns like workflows, pricing, or FAQs.",
-                        "The content still lacks enough direct answer-oriented material for higher-confidence reuse.",
+                        "The current wording is specific enough that an LLM can describe the business fairly clearly.",
+                        "The site still leaves too much ambiguity in how the business would be described.",
                       ),
   }));
 }
@@ -433,9 +480,9 @@ function buildEvidence(crawl: CrawlResult): EvidenceSection {
   const observedSignals: EvidenceObservation[] = [
     buildObservation(
       "coverage",
-      "Coverage",
+      "Coverage of answer-shaping pages",
       crawl.summary.pagesAnalyzed >= 6 ? "present" : crawl.summary.pagesAnalyzed >= 4 ? "mixed" : "absent",
-      `Observed: ${crawl.summary.pagesAnalyzed} pages were analyzed across ${crawl.summary.pageTypesFound.length} page types.`,
+      `Observed: ${crawl.summary.pagesAnalyzed} public pages were analyzed across ${crawl.summary.pageTypesFound.length} page types that could influence LLM answers.`,
       [
         `${crawl.summary.pagesDiscovered} pages were discovered in total.`,
         `${crawl.summary.pagesSkipped} pages were skipped or blocked during the crawl.`,
@@ -445,55 +492,55 @@ function buildEvidence(crawl: CrawlResult): EvidenceSection {
     ),
     buildObservation(
       "faq-coverage",
-      "FAQ and docs coverage",
+      "Support content for direct answers",
       facts.pagesWithFaqBlocks || facts.pagesWithDocsOrHelp >= 2 ? "present" : facts.pagesWithDocsOrHelp >= 1 ? "mixed" : "absent",
       facts.faqCount
-        ? `Observed: FAQ coverage is present, with ${facts.faqCount} accessible question-style blocks found.`
+        ? `Observed: direct-answer support exists, with ${facts.faqCount} accessible FAQ-style blocks found.`
         : facts.pagesWithDocsOrHelp
-          ? `Observed: docs or help content exists, but question-style FAQ coverage is still thin.`
-          : `Observed: FAQ and docs coverage was thin, with no clear explanatory hub detected.`,
+          ? `Observed: docs or help content exists, but direct question-answer support is still thin.`
+          : "Observed: there was no clear FAQ or explanatory support hub for likely LLM answers.",
       [
         `${facts.pagesWithDocsOrHelp} docs, help, FAQ, or glossary pages were found.`,
-        `${facts.faqCount} question-style FAQ blocks were extracted.`,
+        `${facts.faqCount} question-style blocks were extracted.`,
       ],
       pages,
       (page) => page.faqBlocks.length > 0 || ["docs", "faq", "glossary"].includes(page.pageType),
     ),
     buildObservation(
       "pricing-language",
-      "Pricing language",
+      "Buyer-intent support",
       facts.pagesWithPricingLanguage >= 2 ? "present" : facts.pagesWithPricingLanguage === 1 ? "mixed" : "absent",
       facts.pagesWithPricingLanguage
-        ? `Observed: pricing language is present on ${facts.pagesWithPricingLanguage} page${facts.pagesWithPricingLanguage > 1 ? "s" : ""}.`
-        : `Observed: pricing language was not clearly detected in the accessible crawl.`,
+        ? `Observed: buyer-intent pricing language is present on ${facts.pagesWithPricingLanguage} page${facts.pagesWithPricingLanguage > 1 ? "s" : ""}.`
+        : "Observed: pricing and commercial framing were not clearly detected in the accessible crawl.",
       [
         `${facts.pricingLanguageCount} pricing-oriented passages were captured.`,
-        facts.pageTypeCounts.pricing ? `A dedicated pricing page was discovered.` : `A dedicated pricing page was not discovered.`,
+        facts.pageTypeCounts.pricing ? "A dedicated pricing page was discovered." : "A dedicated pricing page was not discovered.",
       ],
       pages,
       (page) => page.pricingSignals.length > 0 || page.pageType === "pricing",
     ),
     buildObservation(
       "comparison-language",
-      "Comparison language",
+      "Recommendation and alternatives support",
       facts.pagesWithComparisonLanguage >= 1 ? "present" : "absent",
       facts.pagesWithComparisonLanguage
-        ? `Observed: comparison-style language appeared on ${facts.pagesWithComparisonLanguage} page${facts.pagesWithComparisonLanguage > 1 ? "s" : ""}.`
-        : `Observed: comparison or alternatives language was not found in the accessible crawl.`,
+        ? `Observed: recommendation-style or alternatives language appeared on ${facts.pagesWithComparisonLanguage} page${facts.pagesWithComparisonLanguage > 1 ? "s" : ""}.`
+        : "Observed: comparison or alternatives language was not found, which limits recommendation-style visibility.",
       [
         `${facts.comparisonMentions} comparison-oriented passages were extracted.`,
-        facts.pageTypeCounts.compare ? `A comparison page type was discovered.` : `No compare or alternatives page was discovered.`,
+        facts.pageTypeCounts.compare ? "A comparison page type was discovered." : "No compare or alternatives page was discovered.",
       ],
       pages,
       (page) => page.comparisonSignals.length > 0 || page.pageType === "compare",
     ),
     buildObservation(
       "use-case-language",
-      "Use-case language",
+      "Audience and use-case clarity",
       facts.pagesWithUseCaseLanguage >= 2 ? "present" : facts.pagesWithUseCaseLanguage === 1 ? "mixed" : "absent",
       facts.pagesWithUseCaseLanguage
-        ? `Observed: use-case phrasing appeared on ${facts.pagesWithUseCaseLanguage} page${facts.pagesWithUseCaseLanguage > 1 ? "s" : ""}.`
-        : `Observed: use-case phrasing was limited, which makes buyer-fit harder to infer.`,
+        ? `Observed: audience and use-case phrasing appeared on ${facts.pagesWithUseCaseLanguage} page${facts.pagesWithUseCaseLanguage > 1 ? "s" : ""}.`
+        : "Observed: audience and use-case phrasing was limited, so buyer fit is harder for LLMs to infer.",
       [
         `${facts.useCaseMentions} use-case passages were extracted.`,
         `${facts.workflowMentions} workflow or implementation passages were extracted.`,
@@ -503,15 +550,15 @@ function buildEvidence(crawl: CrawlResult): EvidenceSection {
     ),
     buildObservation(
       "proof-trust",
-      "Proof and trust",
+      "Trust, proof, and credibility",
       facts.pagesWithProofSignals + facts.pagesWithTrustSignals >= 3 ? "present" : facts.pagesWithProofSignals + facts.pagesWithTrustSignals >= 1 ? "mixed" : "absent",
       facts.pagesWithProofSignals || facts.pagesWithTrustSignals
         ? `Observed: proof or trust markers appeared across ${new Set([...pages.filter((page) => page.proofSignals.length > 0 || page.trustSignals.length > 0).map((page) => page.url)]).size} page${new Set([...pages.filter((page) => page.proofSignals.length > 0 || page.trustSignals.length > 0).map((page) => page.url)]).size !== 1 ? "s" : ""}.`
-        : `Observed: proof loops were weak, with few customer, results, or trust signals captured.`,
+        : "Observed: trust and proof support were weak, with few customer, results, or credibility signals captured.",
       [
         `${facts.proofMentions} proof-oriented passages were extracted.`,
         `${facts.trustMentions} trust-oriented passages were extracted.`,
-        facts.pagesWithStructuredData ? `Structured data appeared on ${facts.pagesWithStructuredData} page${facts.pagesWithStructuredData > 1 ? "s" : ""}.` : `Structured data was not detected.`,
+        facts.pagesWithStructuredData ? `Structured data appeared on ${facts.pagesWithStructuredData} page${facts.pagesWithStructuredData > 1 ? "s" : ""}.` : "Structured data was not detected.",
       ],
       pages,
       (page) => page.proofSignals.length > 0 || page.trustSignals.length > 0 || page.schemaTypes.length > 0,
@@ -525,18 +572,18 @@ function buildEvidence(crawl: CrawlResult): EvidenceSection {
       pageType: page.pageType,
       reason:
         page.pageType === "homepage"
-          ? "Core positioning, category language, and above-the-fold framing."
+          ? "Core business framing, category language, and first-impression answer cues."
           : page.pageType === "pricing"
-            ? "Buyer-intent pricing and packaging evidence."
+            ? "Buyer-intent commercial framing and packaging evidence."
             : page.pageType === "docs"
-              ? "Explanatory depth and implementation clarity."
+              ? "Explanatory depth and implementation support for likely answers."
               : page.pageType === "compare"
-                ? "Alternatives and evaluation intent."
+                ? "Alternatives and recommendation-intent support."
                 : page.pageType === "customers"
-                  ? "Proof, outcomes, and customer evidence."
+                  ? "Proof, outcomes, and trust support."
                   : page.pageType === "use-cases"
                     ? "Audience fit and workflow specificity."
-                    : "Supplementary crawl evidence.",
+                    : "Supplementary answer-shaping evidence.",
       score:
         (page.pageType === "homepage" ? 100 : 0) +
         page.pricingSignals.length * 8 +
@@ -551,11 +598,11 @@ function buildEvidence(crawl: CrawlResult): EvidenceSection {
     .map((page) => ({ url: page.url, title: page.title, pageType: page.pageType, reason: page.reason }));
 
   const missingSignals = [
-    facts.pagesWithFaqBlocks ? null : "clear FAQ coverage",
-    facts.pagesWithComparisonLanguage ? null : "comparison-oriented content",
-    facts.pagesWithPricingLanguage ? null : "pricing language",
-    facts.pagesWithStructuredData ? null : "structured organization or product data",
-    facts.pagesWithUseCaseLanguage ? null : "use-case language",
+    facts.pagesWithFaqBlocks ? null : "FAQ coverage",
+    facts.pagesWithComparisonLanguage ? null : "comparison content",
+    facts.pagesWithPricingLanguage ? null : "pricing or commercial language",
+    facts.pagesWithStructuredData ? null : "structured business or product data",
+    facts.pagesWithUseCaseLanguage ? null : "audience or use-case language",
     facts.pagesWithProofSignals ? null : "proof-rich customer evidence",
   ].filter((item): item is string => Boolean(item));
 
@@ -563,8 +610,8 @@ function buildEvidence(crawl: CrawlResult): EvidenceSection {
     `${crawl.summary.pagesAnalyzed} accessible pages were analyzed.`,
     `${crawl.summary.pageTypesFound.join(", ")} page types were found.`,
     missingSignals.length
-      ? `The thinnest signals were ${missingSignals.slice(0, 3).join(", ")}.`
-      : `The crawl found a reasonably balanced set of evidence signals.`,
+      ? `The thinnest answer-support signals were ${missingSignals.slice(0, 3).join(", ")}.`
+      : "The crawl found a reasonably balanced set of answer-support signals.",
   ].join(" ");
 
   return {
@@ -623,6 +670,76 @@ function inferBrandName(crawl: CrawlResult): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+function buildFallbackLikelyAnswers(crawl: CrawlResult, interpretation: VisibilityReport["interpretation"]): LikelyAnswer[] {
+  const homepage = crawl.pages[0];
+  const brand = inferBrandName(crawl);
+  const faqSupport = crawl.facts.pagesWithFaqBlocks || crawl.facts.pagesWithDocsOrHelp;
+  const comparisonSupport = crawl.facts.pagesWithComparisonLanguage;
+  const pricingSupport = crawl.facts.pagesWithPricingLanguage;
+  const proofSupport = crawl.facts.pagesWithProofSignals;
+
+  const answers: LikelyAnswer[] = [
+    {
+      key: "category-answer",
+      label: "Likely category answer",
+      answer:
+        interpretation.offering.value ||
+        `${brand} would likely be described as a business with a public site, but the category may still be stated vaguely.`,
+      confidence: interpretation.offering.confidence,
+      why: faqSupport || crawl.facts.pagesWithUseCaseLanguage
+        ? "The site gives at least some public evidence about what the business does and who it is for."
+        : "The site has limited direct explanatory support, so category answers may stay generic.",
+      evidence: [homepage?.title, homepage?.description, interpretation.offering.evidence[0]].filter(Boolean).slice(0, 3) as string[],
+    },
+    {
+      key: "buyer-intent-answer",
+      label: "Likely buyer-intent answer",
+      answer: crawl.facts.pagesWithUseCaseLanguage || pricingSupport
+        ? `${brand} may show up when a prospect asks category or use-case questions, but the answer will likely depend on how clearly the homepage, use-case, and pricing pages line up.`
+        : `${brand} is less likely to show up clearly in buyer-intent answers because the public site gives limited audience, use-case, or commercial framing.`,
+      confidence: crawl.facts.pagesWithUseCaseLanguage && pricingSupport ? "Medium" : "Low",
+      why: pricingSupport || crawl.facts.pagesWithUseCaseLanguage
+        ? "Buyer-intent prompts usually depend on clear audience, use-case, and pricing language."
+        : "Those signals were thin in the accessible crawl.",
+      evidence: [
+        ...crawl.facts.repeatedAudiencePhrases,
+        ...crawl.pages.flatMap((page) => page.pricingSignals.slice(0, 1)),
+      ].slice(0, 3),
+    },
+    {
+      key: "weakness-or-omission",
+      label: "Likely weakness or omission",
+      answer: comparisonSupport && proofSupport
+        ? `${brand} may still be surfaced, but answers that compare options could describe competitors more clearly if they publish stronger alternatives, FAQ, or proof content.`
+        : `${brand} may be omitted from recommendation or alternatives answers when competitors provide clearer comparisons, proof, or question-led content.`,
+      confidence: comparisonSupport ? "Medium" : "High",
+      why: comparisonSupport && proofSupport
+        ? "Recommendation prompts reward sites that combine comparison framing with trust and outcome evidence."
+        : "Those signals are currently limited, so omission risk is higher.",
+      evidence: [
+        ...crawl.pages.flatMap((page) => page.comparisonSignals.slice(0, 1)),
+        ...crawl.pages.flatMap((page) => page.proofSignals.slice(0, 1)),
+        ...crawl.pages.flatMap((page) => page.faqBlocks.slice(0, 1).map((item) => item.question)),
+      ].slice(0, 3),
+    },
+    ...(comparisonSupport
+      ? [{
+          key: "competitor-clarity",
+          label: "A clearer competitor may win because...",
+          answer: `If a competitor states the category, buyer, pricing logic, and alternatives more directly than ${brand}, an LLM may favor that competitor in recommendation-style answers.`,
+          confidence: "Medium" as const,
+          why: "Recommendation answers usually reward the clearest and best-supported public framing.",
+          evidence: [
+            ...crawl.pages.flatMap((page) => page.comparisonSignals.slice(0, 1)),
+            ...crawl.facts.repeatedAudiencePhrases,
+          ].slice(0, 3),
+        }]
+      : []),
+  ];
+
+  return answers.slice(0, 4);
+}
+
 function fallbackInterpretation(crawl: CrawlResult, evidence: EvidenceSection): VisibilityReport["interpretation"] {
   const brand = inferBrandName(crawl);
   const homepage = crawl.pages[0];
@@ -632,7 +749,7 @@ function fallbackInterpretation(crawl: CrawlResult, evidence: EvidenceSection): 
 
   return {
     company: {
-      value: `${brand} appears to be a company with a public web presence, but the exact category still depends on clearer repeated category language.`,
+      value: `${brand} appears to be a real business with a public site, but the exact business framing still depends on clearer repeated category language.`,
       confidence: crawl.facts.repeatedCategoryPhrases.length >= 2 ? "High" : "Medium",
       note: "This read is grounded in homepage metadata, repeated headings, and the page types found during the crawl.",
       evidence: [homepage?.title, homepage?.description, ...crawl.facts.repeatedCategoryPhrases].filter(Boolean).slice(0, 3) as string[],
@@ -648,7 +765,7 @@ function fallbackInterpretation(crawl: CrawlResult, evidence: EvidenceSection): 
               ? "Commercial or go-to-market teams"
               : "The target audience is still too implicit in the accessible pages",
       confidence: audienceEvidence.length >= 2 ? "High" : audienceEvidence.length === 1 ? "Medium" : "Low",
-      note: "Sharper role, team, or company-size language would reduce ambiguity here.",
+      note: "Sharper role, team, or company-size language would make likely LLM descriptions more precise.",
       evidence: audienceEvidence.slice(0, 3),
     },
     offering: {
@@ -657,16 +774,16 @@ function fallbackInterpretation(crawl: CrawlResult, evidence: EvidenceSection): 
         homepage?.h1 ||
         "The primary product or service is still described too abstractly in the accessible pages.",
       confidence: offeringEvidence.length >= 2 ? "Medium" : "Low",
-      note: "Models will lean on the homepage and explanatory pages first, so product language needs to stay consistent across them.",
+      note: "LLMs will lean on the homepage and explanatory pages first, so the business description needs to stay consistent across them.",
       evidence: offeringEvidence.slice(0, 3),
     },
     confidenceSummary:
       evidence.missingSignals.length >= 3
-        ? "The site is inferable at a high level, but confidence drops once we ask who it is for, what exactly it does, and where an answer engine could cite it from."
+        ? "The site is inferable at a high level, but confidence drops once we ask who it is for, what exactly it does, and why it should be included in an answer."
         : "The site offers a usable surface for interpretation, but some higher-intent details still need stronger reinforcement.",
     uncertainties: [
       crawl.facts.pagesWithComparisonLanguage ? null : "Comparison or alternatives language is still limited.",
-      crawl.facts.pagesWithFaqBlocks ? null : "Buyer-intent question coverage is still thin.",
+      crawl.facts.pagesWithFaqBlocks ? null : "Buyer-question coverage is still thin.",
       crawl.facts.pagesWithStructuredData ? null : "Structured data was not detected on the accessible pages.",
       crawl.summary.pagesSkipped ? `Some pages were skipped during the crawl, which may hide additional evidence.` : null,
     ].filter((item): item is string => Boolean(item)).slice(0, 4),
@@ -722,117 +839,120 @@ function buildFallbackReport(crawl: CrawlResult, evidence: EvidenceSection, reas
   const opportunities: CitationOpportunity[] = [];
 
   if (!crawl.facts.pagesWithFaqBlocks && !crawl.facts.pagesWithDocsOrHelp) {
-    blockers.push("FAQ and explanatory coverage is thin, so answer engines have limited buyer-intent material to cite.");
+    blockers.push("LLMs have limited question-led support to work with, so your business is less likely to show up clearly in buyer questions.");
     fixNow.push({
-      title: "Publish a concise FAQ or explainer hub",
-      detail: "Answer the core buyer questions directly: what it is, who it is for, how it works, and what implementation looks like.",
-      impact: "Gives answer engines more direct material for accurate summaries and citations.",
+      title: "Add a plain-English FAQ or explainer hub",
+      detail: "Answer the core buyer questions directly: what you do, who you are for, when to use you, and how implementation works.",
+      impact: "Improves the chance of being surfaced and quoted more clearly in LLM answers.",
     });
   }
 
   if (!crawl.facts.pagesWithComparisonLanguage) {
-    blockers.push("Comparison language was not found, which weakens visibility in vendor-evaluation and alternatives questions.");
+    blockers.push("Recommendation and alternatives prompts may skip you because the site does not give LLMs enough comparison framing.");
     fixNow.push({
       title: "Create a comparison or alternatives page",
-      detail: "Publish a page that explains how your approach differs from the status quo and from adjacent alternatives.",
-      impact: "Improves coverage for high-intent recommendation and shortlisting answers.",
+      detail: "Explain how your approach differs from adjacent alternatives, manual workflows, or common competitors.",
+      impact: "Improves visibility in recommendation, shortlist, and alternative-seeking prompts.",
     });
   }
 
   if (!crawl.facts.pagesWithUseCaseLanguage) {
-    blockers.push("Use-case and audience language is still too thin, so the product can be understood without being clearly matched to the right buyer.");
+    blockers.push("The site does not consistently say who the business is for or when to use it, which makes answers more vague.");
     fixNow.push({
-      title: "State the ideal buyer and workflow above the fold",
-      detail: "Add one plain-English line that says who the product is for and what operational job it handles.",
-      impact: "Improves category matching and audience alignment in model interpretation.",
+      title: "Add a plain-English 'who it is for' and 'what it does' section",
+      detail: "Make the homepage and key product pages state the audience, job to be done, and core use case in direct language.",
+      impact: "Improves how clearly the business is described when it does surface.",
     });
   }
 
   if (!crawl.facts.pagesWithPricingLanguage) {
     next.push({
-      title: "Add a pricing explainer",
-      detail: "Even if full pricing is gated, explain packaging logic, plan shape, and what drives cost.",
-      impact: "Strengthens budget and evaluation intent coverage.",
+      title: "Add pricing or commercial context",
+      detail: "Even if full pricing is gated, explain packaging logic, plan shape, or what drives cost and buying motion.",
+      impact: "Strengthens buyer-intent answers where prospects ask what to consider or when to buy.",
     });
   }
 
   if (!crawl.facts.pagesWithProofSignals) {
     next.push({
-      title: "Add proof-rich evidence blocks",
-      detail: "Show customers, outcomes, metrics, and implementation examples near your main claims.",
-      impact: "Raises trust and gives answer engines stronger factual anchors.",
+      title: "Add stronger proof and outcome evidence",
+      detail: "Show customers, results, metrics, testimonials, and implementation examples near your core claims.",
+      impact: "Raises trust and gives LLMs stronger support for recommendation-style answers.",
     });
   }
 
   if (!crawl.facts.pagesWithStructuredData) {
     later.push({
       title: "Add lightweight structured data",
-      detail: "Use Organization, Product, FAQPage, and Breadcrumb schema where it fits.",
-      impact: "Improves machine readability and reinforces entity clarity.",
+      detail: "Use Organization, Product, FAQPage, and Breadcrumb schema where it naturally fits.",
+      impact: "Improves machine readability and reinforces business identity.",
     });
   }
 
   later.push({
-    title: "Turn feature pages into citation-ready pages",
-    detail: "Rewrite them around specific workflows, outcomes, and evidence rather than broad feature claims.",
-    impact: "Makes deeper pages more reusable in buyer-intent answers.",
+    title: "Turn feature pages into answerable pages",
+    detail: "Rewrite them around specific workflows, buyer questions, outcomes, and evidence rather than broad feature language.",
+    impact: "Makes deeper pages more reusable in LLM answers.",
   });
 
   opportunities.push(
     {
       title: "FAQ hub",
-      detail: "Cover buyer questions, objections, pricing basics, and implementation in a short question-led surface.",
-      reason: "Question-style pages are easy for models to quote and compress into direct answers.",
+      detail: "Cover buyer questions, objections, pricing basics, and implementation in short, direct language.",
+      reason: "Question-led pages are easy for LLMs to quote, compress, and reuse in answers.",
     },
     {
       title: "Comparison pages",
       detail: "Explain alternatives, category distinctions, and who should choose this approach.",
-      reason: "Comparison content maps directly to how buyers ask AI systems for options.",
+      reason: "Comparison content maps directly to recommendation and shortlist prompts.",
     },
     {
       title: "Implementation page",
-      detail: "Document setup, rollout, integrations, and expected time-to-value.",
+      detail: "Document setup, rollout, integrations, and time-to-value in concrete terms.",
       reason: "Implementation clarity improves higher-intent visibility and shortlisting confidence.",
     },
     {
       title: "Use-case pages",
-      detail: "Create pages for the main workflows, teams, or outcomes you support.",
-      reason: "Use-case pages make buyer fit much easier to infer and cite.",
+      detail: "Create pages for the main workflows, teams, and outcomes you support.",
+      reason: "Use-case pages make buyer fit easier to infer and describe clearly.",
     },
   );
 
   if (!blockers.length) {
-    blockers.push("The site is reasonably understandable, but the strongest evidence still clusters around a few pages rather than forming a broad citation surface.");
+    blockers.push("The business is reasonably understandable, but the strongest support still clusters around a few pages instead of forming a broad answer-ready surface.");
   }
+
+  const interpretation = fallbackInterpretation(crawl, evidence);
 
   return {
     domain: crawl.domain,
     analyzedAt: new Date().toISOString(),
     sourceNote: reason
-      ? `Gemini was unavailable, so this run used deterministic crawl evidence and heuristic scoring from accessible public pages.`
-      : `This report is grounded in public-web evidence and does not claim direct reads from closed answer engines.`,
+      ? "This run used deterministic public-web evidence and heuristic scoring because Gemini was unavailable. It estimates likely LLM answer visibility, not direct reads from closed AI platforms."
+      : "This report estimates likely LLM answer visibility from accessible public-web evidence. It does not claim direct reads from closed AI platforms.",
     summary: {
       score: overall,
       verdict: deriveVerdict(overall),
-      explanation: snapshot.find((item) => item.key === "citationReadiness")?.detail || evidence.summary,
+      explanation: snapshot.find((item) => item.key === "llmVisibilityLikelihood")?.detail || evidence.summary,
       whatThisMeans: deriveWhatThisMeans(overall, evidence),
     },
     snapshot,
-    interpretation: fallbackInterpretation(crawl, evidence),
+    interpretation,
+    likelyAnswers: buildFallbackLikelyAnswers(crawl, interpretation),
     evidence,
     blockers: blockers.slice(0, 6),
     recommendations: {
       fixNow: fixNow.slice(0, 4),
       next: (next.length ? next : [
         {
-          title: "Tighten metadata and headings",
-          detail: "Make titles, descriptions, and H2 language reinforce the same category and buyer story across key pages.",
-          impact: "Improves shallow-crawl interpretation and consistency.",
+          title: "Tighten your homepage business framing",
+          detail: "Make your title, hero, and top-of-page copy state exactly what the business does, who it is for, and when to use it.",
+          impact: "Improves the chance of clearer category and buyer-intent visibility.",
         },
         {
           title: "Add workflow examples",
-          detail: "Show concrete before-and-after flows so the product is easier to summarize operationally.",
-          impact: "Strengthens answer-engine friendliness and buyer fit.",
+          detail: "Show concrete before-and-after flows so the business is easier for LLMs to summarize operationally.",
+          impact: "Strengthens likely answer clarity and buyer fit.",
         },
       ]).slice(0, 4),
       later: later.slice(0, 3),
@@ -849,7 +969,8 @@ function buildFallbackReport(crawl: CrawlResult, evidence: EvidenceSection, reas
       "Fetched the homepage and a ranked set of high-value public pages.",
       "Checked robots.txt and sitemap.xml when accessible.",
       "Extracted metadata, headings, internal navigation, schema, FAQ blocks, pricing, comparison, workflow, proof, and trust signals.",
-      "Estimated AI-answer readiness from public-web evidence, without claiming direct reads from closed AI systems.",
+      "Estimated likely LLM answer visibility from public-web evidence, without claiming direct reads from closed AI systems.",
+      "Generated likely answer patterns as inferred examples based on the accessible evidence, not live captures from closed platforms.",
     ],
     analysisMode: "fallback",
     comparison: null,
@@ -872,7 +993,7 @@ function normalizeGeminiReport(raw: unknown, crawl: CrawlResult, evidence: Evide
     ...fallback,
     analyzedAt: new Date().toISOString(),
     sourceNote:
-      "Based on accessible public pages, crawl-derived evidence, and Gemini synthesis. This prototype does not directly query closed AI-answer platforms.",
+      "Based on accessible public pages, crawl-derived evidence, and Gemini synthesis. It estimates likely LLM answer visibility and simulated answer patterns, not direct reads from closed AI-answer platforms.",
     summary: {
       score: overall,
       verdict: String(summaryRecord?.verdict || deriveVerdict(overall)).trim(),
@@ -889,6 +1010,7 @@ function normalizeGeminiReport(raw: unknown, crawl: CrawlResult, evidence: Evide
         ? safeArray(interpretationRecord?.uncertainties).slice(0, 4)
         : fallback.interpretation.uncertainties,
     },
+    likelyAnswers: normalizeLikelyAnswers(record.likelyAnswers, fallback.likelyAnswers).slice(0, 4),
     blockers: safeArray(record.blockers).slice(0, 6).length ? safeArray(record.blockers).slice(0, 6) : fallback.blockers,
     recommendations: {
       fixNow: normalizeRecommendationList(recommendationRecord?.fixNow, fallback.recommendations.fixNow).slice(0, 4),
@@ -917,20 +1039,21 @@ async function generateGeminiReport(
     return buildFallbackReport(crawl, evidence, "Missing GEMINI_API_KEY.");
   }
 
-  await emitProgress(onProgress, { stage: "synthesizing-report", message: "Synthesizing the evidence into a report with Gemini 2.5 Flash Lite." });
+  await emitProgress(onProgress, { stage: "synthesizing-report", message: "Generating your likely LLM visibility report and answer patterns." });
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const prompt = `You are generating a premium AI visibility diagnostic for a company website.
+  const prompt = `You are generating a premium business-facing LLM answer visibility report for a company website.
 
 Rules:
 - Be honest. Do not claim direct access to closed AI systems.
 - Base your judgment only on the crawl evidence below.
-- Keep language concise, operator-grade, and evidence-aware.
-- Make blockers and recommendations specific, not generic.
-- Keep snapshot scores as integers from 0 to 100.
-- Interpretation fields should be grounded in evidence snippets from the crawl.
+- Frame the product around: Do I show up? How do I show up? How do I improve?
+- Keep language concise, clear, and business-legible.
+- Snapshot scores must be integers from 0 to 100.
+- Interpretation fields must be grounded in evidence snippets from the crawl.
+- likelyAnswers must be explicitly inferred, simulated answer patterns, not direct captures.
+- Include 3 to 4 likelyAnswers covering category answer, buyer-intent answer, weakness or omission, and optional clearer-competitor dynamic when supported.
 - Competitors are optional and should only be included when the category is strongly implied.
-
-The evidence section below is deterministic and should inform your synthesis.
+- Recommendations should clearly improve surfacing likelihood, description clarity, or relevance to audience questions.
 
 Evidence summary:
 ${JSON.stringify(evidence, null, 2)}
@@ -972,13 +1095,13 @@ export async function analyzeDomain(
     report = buildFallbackReport(crawl, evidence, reason);
   }
 
-  await emitProgress(onProgress, { stage: "loading-history", message: "Checking for a previous snapshot to compare against." });
+  await emitProgress(onProgress, { stage: "loading-history", message: "Checking for a previous run so we can compare likely LLM visibility changes." });
   const previous = await loadLatestSnapshot(report.domain);
   report.comparison = compareWithPrevious(previous, report);
 
-  await emitProgress(onProgress, { stage: "saving-snapshot", message: "Saving this run so future reruns can compare observed changes." });
+  await emitProgress(onProgress, { stage: "saving-snapshot", message: "Saving this run so future reruns can compare likely LLM visibility changes." });
   await saveSnapshot(report);
 
-  await emitProgress(onProgress, { stage: "complete", message: "Diagnostic complete." });
+  await emitProgress(onProgress, { stage: "complete", message: "Report complete." });
   return report;
 }

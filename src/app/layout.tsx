@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Signal Atlas",
+  title: "Signal Atlas | Do you show up in LLM answers?",
   description:
-    "A low-friction AI visibility diagnostic that uses public-web evidence to estimate answer-engine readiness and compare progress over time.",
+    "Check whether your business is likely to show up in LLM answers, how it may be described, and what to improve next using accessible public-web evidence.",
 };
 
 export default function RootLayout({

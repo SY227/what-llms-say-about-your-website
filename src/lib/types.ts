@@ -43,6 +43,15 @@ export interface CitationOpportunity {
   reason: string;
 }
 
+export interface LikelyAnswer {
+  key: string;
+  label: string;
+  answer: string;
+  confidence: Confidence;
+  why: string;
+  evidence: string[];
+}
+
 export interface LinkReference {
   label: string;
   url: string;
@@ -224,6 +233,7 @@ export interface VisibilityReport {
     confidenceSummary: string;
     uncertainties: string[];
   };
+  likelyAnswers: LikelyAnswer[];
   evidence: EvidenceSection;
   blockers: string[];
   recommendations: {
