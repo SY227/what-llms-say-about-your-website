@@ -373,42 +373,6 @@ export function DomainDiagnostic() {
 
         {report ? (
           <div ref={reportRef} className="space-y-8 pb-16">
-            <Surface className="overflow-hidden p-4 sm:p-5">
-              <div className="rounded-[1.6rem] border border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:p-6">
-                <div className="grid gap-5 lg:grid-cols-[0.88fr_1.12fr] lg:items-start lg:gap-8">
-                  <div className="space-y-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
-                      {report.reportKind === "blocked" ? "Blocked-site report" : report.reportKind === "limited" ? "Limited-evidence report" : report.reportKind === "partial" ? "Partial report" : report.reportKind === "invalid" ? "Invalid-domain report" : "Top answer"}
-                    </p>
-                    <div className="flex items-end gap-4">
-                      <p className="text-6xl font-semibold tracking-[-0.06em] text-zinc-950 sm:text-7xl">{report.summary.score}</p>
-                      <p className="pb-2.5 text-sm text-zinc-500">
-                        {report.reportKind === "full" ? "likely LLM visibility" : report.reportKind === "partial" ? "partial visibility report" : report.reportKind === "limited" ? "limited-confidence visibility" : report.reportKind === "blocked" ? "access-limited run" : "input check"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 lg:pt-1">
-                    <p className="max-w-3xl text-[1.28rem] font-medium leading-8 text-zinc-950 sm:text-[1.45rem] sm:leading-9">
-                      {report.summary.verdict}
-                    </p>
-                    <p className="max-w-3xl text-sm leading-6 text-zinc-600 sm:text-[0.98rem]">
-                      {report.summary.explanation}
-                    </p>
-                    {report.accessibilityCaveat ? (
-                      <div className="rounded-[1.15rem] border border-amber-100 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-amber-800">
-                        {report.accessibilityCaveat}
-                      </div>
-                    ) : null}
-                    <div className="rounded-[1.15rem] border border-white/80 bg-white/80 px-4 py-3">
-                      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">What this means</p>
-                      <p className="mt-1.5 text-sm leading-6 text-zinc-700">{report.summary.whatThisMeans}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Surface>
-
             <Surface className="p-6 sm:p-8">
               <SectionHeading
                 eyebrow="Access diagnostics"
@@ -563,6 +527,41 @@ export function DomainDiagnostic() {
                 title="What helps or hurts your LLM visibility"
                 description="A compact read on the signals that most affect whether your business is likely to be surfaced and how clearly it may be described."
               />
+              <Surface className="overflow-hidden p-4 sm:p-5">
+                <div className="rounded-[1.6rem] border border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:p-6">
+                  <div className="grid gap-5 lg:grid-cols-[0.88fr_1.12fr] lg:items-start lg:gap-8">
+                    <div className="space-y-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
+                        {report.reportKind === "blocked" ? "Blocked-site report" : report.reportKind === "limited" ? "Limited-evidence report" : report.reportKind === "partial" ? "Partial report" : report.reportKind === "invalid" ? "Invalid-domain report" : "Top answer"}
+                      </p>
+                      <div className="flex items-end gap-4">
+                        <p className="text-6xl font-semibold tracking-[-0.06em] text-zinc-950 sm:text-7xl">{report.summary.score}</p>
+                        <p className="pb-2.5 text-sm text-zinc-500">
+                          {report.reportKind === "full" ? "likely LLM visibility" : report.reportKind === "partial" ? "partial visibility report" : report.reportKind === "limited" ? "limited-confidence visibility" : report.reportKind === "blocked" ? "access-limited run" : "input check"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 lg:pt-1">
+                      <p className="max-w-3xl text-[1.28rem] font-medium leading-8 text-zinc-950 sm:text-[1.45rem] sm:leading-9">
+                        {report.summary.verdict}
+                      </p>
+                      <p className="max-w-3xl text-sm leading-6 text-zinc-600 sm:text-[0.98rem]">
+                        {report.summary.explanation}
+                      </p>
+                      {report.accessibilityCaveat ? (
+                        <div className="rounded-[1.15rem] border border-amber-100 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-amber-800">
+                          {report.accessibilityCaveat}
+                        </div>
+                      ) : null}
+                      <div className="rounded-[1.15rem] border border-white/80 bg-white/80 px-4 py-3">
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">What this means</p>
+                        <p className="mt-1.5 text-sm leading-6 text-zinc-700">{report.summary.whatThisMeans}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Surface>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {report.snapshot.map((signal) => (
                   <SnapshotCard key={signal.key} signal={signal} />
