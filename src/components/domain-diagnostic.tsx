@@ -660,7 +660,7 @@ export function DomainDiagnostic() {
               </Surface>
             </section>
 
-            <section className="grid gap-6 xl:grid-cols-[1.06fr_0.94fr]">
+            <section className="space-y-6">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Why you may or may not show up"
@@ -716,62 +716,60 @@ export function DomainDiagnostic() {
                 </div>
               </Surface>
 
-              <div className="space-y-6">
-                <Surface className="p-6 sm:p-8">
-                  <SectionHeading
-                    eyebrow="Supporting evidence"
-                    title="What the crawl actually found"
-                    description={report.evidence.summary}
-                  />
-                  <div className="mt-6 space-y-3">
-                    {report.evidence.snippets.map((snippet) => (
-                      <div key={`${snippet.pageUrl}-${snippet.label}`} className="rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 p-4">
-                        <div className="flex items-center gap-2 text-sm font-medium text-zinc-800">
-                          <ScanSearch className="h-4 w-4 text-sky-600" />
-                          {snippet.label}
-                        </div>
-                        <p className="mt-3 text-sm leading-7 text-zinc-600">{snippet.snippet}</p>
-                        <a
-                          href={snippet.pageUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800"
-                        >
-                          {snippet.pageUrl}
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </a>
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Supporting evidence"
+                  title="What the crawl actually found"
+                  description={report.evidence.summary}
+                />
+                <div className="mt-6 space-y-3">
+                  {report.evidence.snippets.map((snippet) => (
+                    <div key={`${snippet.pageUrl}-${snippet.label}`} className="rounded-[1.3rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                      <div className="flex items-center gap-2 text-sm font-medium text-zinc-800">
+                        <ScanSearch className="h-4 w-4 text-sky-600" />
+                        {snippet.label}
                       </div>
-                    ))}
-                  </div>
-                </Surface>
+                      <p className="mt-3 text-sm leading-7 text-zinc-600">{snippet.snippet}</p>
+                      <a
+                        href={snippet.pageUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800"
+                      >
+                        {snippet.pageUrl}
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </Surface>
 
-                <Surface className="p-6 sm:p-8">
-                  <SectionHeading
-                    eyebrow="Missing support"
-                    title="What still looks thin"
-                    description="These are the gaps most likely to reduce whether you show up and how clearly you are described."
-                  />
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    {report.evidence.missingSignals.length ? (
-                      report.evidence.missingSignals.map((item) => (
-                        <span
-                          key={item}
-                          className="inline-flex items-center rounded-full bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 ring-1 ring-inset ring-rose-200"
-                        >
-                          {item}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                        No major missing support signal surfaced in the accessible crawl.
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Missing support"
+                  title="What still looks thin"
+                  description="These are the gaps most likely to reduce whether you show up and how clearly you are described."
+                />
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {report.evidence.missingSignals.length ? (
+                    report.evidence.missingSignals.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center rounded-full bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 ring-1 ring-inset ring-rose-200"
+                      >
+                        {item}
                       </span>
-                    )}
-                  </div>
-                </Surface>
-              </div>
+                    ))
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                      No major missing support signal surfaced in the accessible crawl.
+                    </span>
+                  )}
+                </div>
+              </Surface>
             </section>
 
-            <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+            <section className="space-y-6">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Why visibility may break"
@@ -813,7 +811,7 @@ export function DomainDiagnostic() {
               </Surface>
             </section>
 
-            <section className="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
+            <section className="space-y-6">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="What to create next"
@@ -835,85 +833,83 @@ export function DomainDiagnostic() {
                 </div>
               </Surface>
 
-              <div className="space-y-6">
-                {report.competitors && report.competitors.length ? (
-                  <Surface className="p-6 sm:p-8">
-                    <SectionHeading
-                      eyebrow="Optional lens"
-                      title="Likely peers"
-                      description="Only shown when the category appears clear enough to infer a comparison set."
-                    />
-                    <div className="mt-6 flex flex-wrap gap-3">
-                      {report.competitors.map((competitor) => (
-                        <span
-                          key={competitor}
-                          className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200"
-                        >
-                          <Search className="h-4 w-4" />
-                          {competitor}
-                        </span>
-                      ))}
-                    </div>
-                  </Surface>
-                ) : null}
-
+              {report.competitors && report.competitors.length ? (
                 <Surface className="p-6 sm:p-8">
                   <SectionHeading
-                    eyebrow="Crawl summary"
-                    title="Technical credibility for this run"
-                    description="A compact summary of what the crawler discovered, analyzed, and skipped."
+                    eyebrow="Optional lens"
+                    title="Likely peers"
+                    description="Only shown when the category appears clear enough to infer a comparison set."
                   />
-                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                    {[
-                      ["Pages discovered", String(report.crawlSummary.pagesDiscovered)],
-                      ["Pages analyzed", String(report.crawlSummary.pagesAnalyzed)],
-                      ["Pages skipped", String(report.crawlSummary.pagesSkipped)],
-                      ["Page types found", report.crawlSummary.pageTypesFound.join(", ")],
-                      ["Sitemap", report.crawlSummary.sitemapStatus],
-                      ["Robots", report.crawlSummary.robotsStatus],
-                      ["Structured data", report.crawlSummary.structuredDataDetected ? "detected" : "not detected"],
-                      ["Proof loop", report.comparison ? "previous run compared" : "first saved run"],
-                    ].map(([label, value]) => (
-                      <div key={String(label)} className="rounded-[1.25rem] border border-zinc-200 bg-zinc-50/80 p-4">
-                        <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">{label}</p>
-                        <p className="mt-2 text-sm leading-6 text-zinc-800">{value}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-5 space-y-3">
-                    {report.crawlSummary.crawlConstraints.length ? (
-                      report.crawlSummary.crawlConstraints.map((item) => (
-                        <div key={item} className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 text-sm leading-6 text-zinc-600">
-                          {item}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 text-sm leading-6 text-zinc-600">
-                        No notable crawl constraints were encountered in this run.
-                      </div>
-                    )}
-                  </div>
-                </Surface>
-
-                <Surface className="p-6 sm:p-8">
-                  <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                    <ShieldCheck className="h-4 w-4 text-sky-600" />
-                    Methodology and honesty
-                  </div>
-                  <div className="mt-6 space-y-3 text-sm leading-6 text-zinc-600">
-                    {report.methodology.map((item) => (
-                      <div key={item} className="flex items-start gap-3 rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-600" />
-                        <span>{item}</span>
-                      </div>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    {report.competitors.map((competitor) => (
+                      <span
+                        key={competitor}
+                        className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200"
+                      >
+                        <Search className="h-4 w-4" />
+                        {competitor}
+                      </span>
                     ))}
                   </div>
                 </Surface>
-              </div>
+              ) : null}
+
+              <Surface className="p-6 sm:p-8">
+                <SectionHeading
+                  eyebrow="Crawl summary"
+                  title="Technical credibility for this run"
+                  description="A compact summary of what the crawler discovered, analyzed, and skipped."
+                />
+                <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  {[
+                    ["Pages discovered", String(report.crawlSummary.pagesDiscovered)],
+                    ["Pages analyzed", String(report.crawlSummary.pagesAnalyzed)],
+                    ["Pages skipped", String(report.crawlSummary.pagesSkipped)],
+                    ["Page types found", report.crawlSummary.pageTypesFound.join(", ")],
+                    ["Sitemap", report.crawlSummary.sitemapStatus],
+                    ["Robots", report.crawlSummary.robotsStatus],
+                    ["Structured data", report.crawlSummary.structuredDataDetected ? "detected" : "not detected"],
+                    ["Proof loop", report.comparison ? "previous run compared" : "first saved run"],
+                  ].map(([label, value]) => (
+                    <div key={String(label)} className="rounded-[1.25rem] border border-zinc-200 bg-zinc-50/80 p-4">
+                      <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">{label}</p>
+                      <p className="mt-2 text-sm leading-6 text-zinc-800">{value}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  {report.crawlSummary.crawlConstraints.length ? (
+                    report.crawlSummary.crawlConstraints.map((item) => (
+                      <div key={item} className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 text-sm leading-6 text-zinc-600">
+                        {item}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3 text-sm leading-6 text-zinc-600">
+                      No notable crawl constraints were encountered in this run.
+                    </div>
+                  )}
+                </div>
+              </Surface>
+
+              <Surface className="p-6 sm:p-8">
+                <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                  <ShieldCheck className="h-4 w-4 text-sky-600" />
+                  Methodology and honesty
+                </div>
+                <div className="mt-6 space-y-3 text-sm leading-6 text-zinc-600">
+                  {report.methodology.map((item) => (
+                    <div key={item} className="flex items-start gap-3 rounded-[1.2rem] border border-zinc-200 bg-zinc-50/80 px-4 py-3">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-sky-600" />
+                      <span>{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </Surface>
             </section>
 
-            <section className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
+            <section className="space-y-6">
               <Surface className="p-6 sm:p-8">
                 <SectionHeading
                   eyebrow="Pages analyzed"
