@@ -373,62 +373,28 @@ export function DomainDiagnostic() {
 
         {report ? (
           <div ref={reportRef} className="space-y-8 pb-16">
-            <Surface className="overflow-hidden p-6 sm:p-8">
-              <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr] xl:items-start">
-                <div className="rounded-[1.85rem] border border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+            <Surface className="overflow-hidden p-5 sm:p-6">
+              <div className="mx-auto max-w-[56rem]">
+                <div className="rounded-[1.6rem] border border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:p-6">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
                     {report.reportKind === "blocked" ? "Blocked-site report" : report.reportKind === "limited" ? "Limited-evidence report" : report.reportKind === "partial" ? "Partial report" : report.reportKind === "invalid" ? "Invalid-domain report" : "Top answer"}
                   </p>
-                  <div className="mt-5 flex items-end gap-4">
-                    <p className="text-7xl font-semibold tracking-[-0.06em] text-zinc-950">{report.summary.score}</p>
-                    <p className="pb-3 text-sm text-zinc-500">
+                  <div className="mt-4 flex items-end gap-4">
+                    <p className="text-6xl font-semibold tracking-[-0.06em] text-zinc-950 sm:text-7xl">{report.summary.score}</p>
+                    <p className="pb-2.5 text-sm text-zinc-500">
                       {report.reportKind === "full" ? "likely LLM visibility" : report.reportKind === "partial" ? "partial visibility report" : report.reportKind === "limited" ? "limited-confidence visibility" : report.reportKind === "blocked" ? "access-limited run" : "input check"}
                     </p>
                   </div>
-                  <p className="mt-5 max-w-md text-xl font-medium leading-9 text-zinc-950">{report.summary.verdict}</p>
-                  <p className="mt-3 max-w-lg text-sm leading-7 text-zinc-600">{report.summary.explanation}</p>
+                  <p className="mt-4 max-w-2xl text-xl font-medium leading-8 text-zinc-950">{report.summary.verdict}</p>
+                  <p className="mt-2.5 max-w-2xl text-sm leading-6 text-zinc-600">{report.summary.explanation}</p>
                   {report.accessibilityCaveat ? (
                     <div className="mt-4 rounded-[1.25rem] border border-amber-100 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-amber-800">
                       {report.accessibilityCaveat}
                     </div>
                   ) : null}
-                  <div className="mt-5 rounded-[1.4rem] border border-white/80 bg-white/80 px-4 py-4">
+                  <div className="mt-4 rounded-[1.25rem] border border-white/80 bg-white/80 px-4 py-3.5">
                     <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">What this means</p>
                     <p className="mt-2 text-sm leading-7 text-zinc-700">{report.summary.whatThisMeans}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-5">
-                  <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-500">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1.5 font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200">
-                      <BadgeCheck className="h-4 w-4" />
-                      {report.domain}
-                    </span>
-                    {analyzedAt ? (
-                      <span className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1.5 ring-1 ring-inset ring-zinc-200">
-                        <Clock3 className="h-4 w-4" />
-                        {analyzedAt}
-                      </span>
-                    ) : null}
-                    <span className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1.5 ring-1 ring-inset ring-zinc-200">
-                      <Bot className="h-4 w-4" />
-                      {report.analysisMode === "gemini" ? "Gemini-backed analysis" : "Heuristic fallback analysis"}
-                    </span>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-3">
-                    {report.snapshot.slice(0, 3).map((signal) => (
-                      <div key={signal.key} className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                        <p className="text-sm text-zinc-600">{signal.label}</p>
-                        <p className={`mt-2 text-3xl font-semibold tracking-tight ${scoreTone(signal.score).text}`}>{signal.score}</p>
-                        <p className="mt-3 text-sm leading-6 text-zinc-600">{signal.detail}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="rounded-[1.55rem] border border-zinc-200 bg-zinc-50/80 p-5">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{report.sourceNoteTitle || "Source note"}</p>
-                    <p className="mt-2 text-sm leading-7 text-zinc-600">{report.sourceNote}</p>
                   </div>
                 </div>
               </div>
