@@ -415,7 +415,7 @@ export function DomainDiagnostic() {
                 description="A compact read on the signals that most affect whether your business is likely to be surfaced and how clearly it may be described."
               />
               <Surface className="overflow-hidden border-sky-100 bg-[linear-gradient(180deg,#fbfdff_0%,#eef5ff_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:p-6">
-                <div className="grid gap-5 lg:grid-cols-[0.88fr_1.12fr] lg:items-start lg:gap-8">
+                <div className="grid gap-5 lg:grid-cols-[0.96fr_1.04fr] lg:items-start lg:gap-4">
                     <div className="space-y-4">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
                         {report.reportKind === "blocked" ? "Blocked-site report" : report.reportKind === "limited" ? "Limited-evidence report" : report.reportKind === "partial" ? "Partial report" : report.reportKind === "invalid" ? "Invalid-domain report" : "Top answer"}
@@ -428,7 +428,7 @@ export function DomainDiagnostic() {
                       </div>
                     </div>
 
-                    <div className="space-y-3 lg:pt-1">
+                    <div className="space-y-3 lg:-ml-3 lg:pt-1">
                       <p className="max-w-3xl text-[1.28rem] font-medium leading-8 text-zinc-950 sm:text-[1.45rem] sm:leading-9">
                         {report.summary.verdict}
                       </p>
