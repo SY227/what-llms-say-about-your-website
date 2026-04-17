@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -54,6 +54,16 @@ const PROGRESS_GROUPS: Array<{
 const STAGE_TO_GROUP_INDEX = new Map<ProgressStage, number>(
   PROGRESS_GROUPS.flatMap((group, index) => group.stages.map((stage) => [stage, index] as const)),
 );
+
+function getStepCompletion(group: (typeof PROGRESS_GROUPS)[number], latestStage: ProgressStage | null, isComplete: boolean) {
+  if (isComplete) return 100;
+  if (!latestStage) return 8;
+
+  const stageIndex = group.stages.indexOf(latestStage);
+  if (stageIndex === -1) return 0;
+
+  return Math.min(95, Math.max(8, Math.round(((stageIndex + 1) / (group.stages.length + 1)) * 100)));
+}
 
 function scoreTone(score: number) {
   if (score >= 75) {
@@ -144,12 +154,27 @@ export function DomainDiagnostic() {
   const [progressEvents, setProgressEvents] = useState<ProgressEvent[]>([]);
   const [report, setReport] = useState<VisibilityReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dotCount, setDotCount] = useState(1);
   const reportRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    if (!loading) {
+      setDotCount(1);
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setDotCount((current) => (current % 3) + 1);
+    }, 450);
+
+    return () => window.clearInterval(intervalId);
+  }, [loading]);
+
   const latestProgressStage = progressEvents.length ? progressEvents[progressEvents.length - 1]?.stage : null;
-  const activeProgressIndex = latestProgressStage ? (STAGE_TO_GROUP_INDEX.get(latestProgressStage) ?? 0) : 0;
+  const activeProgressIndex = latestProgressStage ? (STAGE_TO_GROUP_INDEX.get(latestProgressStage) ?? 0) : loading ? 0 : -1;
   const progressFeed = PROGRESS_GROUPS;
   const progressComplete = latestProgressStage === "complete";
+  const runningDots = ".".repeat(dotCount);
   const recommendationGroups = report
     ? [
         { bucket: "Fix now", items: report.recommendations.fixNow },
@@ -328,12 +353,15 @@ export function DomainDiagnostic() {
                 </p>
                 <div className="mt-4 space-y-2.5 rounded-[1.5rem] border border-zinc-200 bg-zinc-50/90 p-3.5 sm:p-4">
                   {progressFeed.map((event, index) => {
-                    const isComplete = latestProgressStage ? index < activeProgressIndex || (progressComplete && index === activeProgressIndex) : false;
-                    const isActive = latestProgressStage ? index === activeProgressIndex && !progressComplete : index === 0;
+                    const isComplete = activeProgressIndex >= 0 ? index < activeProgressIndex || (progressComplete && index === activeProgressIndex) : false;
+                    const isActive = activeProgressIndex >= 0 ? index === activeProgressIndex && !progressComplete : false;
+                    const completion = isComplete ? 100 : isActive ? getStepCompletion(event, latestProgressStage, progressComplete) : 0;
+                    const statusLabel = isComplete ? "Completed" : isActive ? `Running${runningDots}` : "Waiting";
+
                     return (
                       <div
                         key={`${event.key}-${index}`}
-                        className={`rounded-[1.2rem] px-3.5 py-2.5 transition ${isActive ? "bg-white ring-1 ring-inset ring-sky-200 shadow-sm" : "bg-white/70"}`}
+                        className={`rounded-[1.2rem] px-3.5 py-3 transition ${isActive ? "bg-white ring-1 ring-inset ring-sky-200 shadow-sm" : "bg-white/70"}`}
                       >
                         <div className="flex items-start gap-3">
                           <div
@@ -347,9 +375,25 @@ export function DomainDiagnostic() {
                           >
                             {isComplete ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
                           </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-zinc-900">{event.message}</p>
-                            <p className="mt-1 text-xs uppercase tracking-[0.18em] text-zinc-500">{event.title}</p>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-zinc-900">{event.message}</p>
+                                <p className="mt-1 text-xs uppercase tracking-[0.18em] text-zinc-500">{event.title}</p>
+                              </div>
+                              <div className="text-right">
+                                <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${isActive ? "text-sky-600" : isComplete ? "text-emerald-600" : "text-zinc-400"}`}>
+                                  {statusLabel}
+                                </p>
+                                <p className="mt-1 text-xs font-medium text-zinc-500">{completion}%</p>
+                              </div>
+                            </div>
+                            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-200/80">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${isActive ? "bg-sky-500" : isComplete ? "bg-emerald-500" : "bg-zinc-300"}`}
+                                style={{ width: `${completion}%` }}
+                              />
+                            </div>
                           </div>
                         </div>
                       </div>
